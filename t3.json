@@ -1,0 +1,18 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "defaultThreadEnvMode": "worktree",
+  "scripts": [
+    {
+      "name": "Worktree setup",
+      "command": "ls *.sln *.slnx >/dev/null 2>&1 && dotnet restore || true",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Run tests",
+      "command": "dotnet test",
+      "icon": "test"
+    }
+  ]
+}

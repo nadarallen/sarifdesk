@@ -1,0 +1,12 @@
+# workspace scaffold
+.env
+.env.*
+!.env.example
+.DS_Store
+*.swp
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+coverage/
