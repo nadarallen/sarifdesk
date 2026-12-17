@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Semgrep OSS",
+          "version": "1.95.0",
+          "informationUri": "https://semgrep.dev",
+          "rules": [
+            {
+              "id": "csharp.lang.security.sqli-string-format",
+              "name": "SqlInjectionStringFormat",
+              "shortDescription": {
+                "text": "SQL query constructed with string interpolation"
+              },
+              "fullDescription": {
+                "text": "Building SQL statements from formatted user input can allow SQL injection. Use parameterized queries instead."
+              },
+              "helpUri": "https://semgrep.dev/r/csharp.lang.security.sqli-string-format",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.8",
+                "tags": [
+                  "security",
+                  "sql-injection",
+                  "cwe-89"
+                ]
+              }
+            },
+            {
+              "id": "csharp.lang.correctness.missing-cancellation-token",
+              "name": "MissingCancellationToken",
+              "shortDescription": {
+                "text": "Async method ignores CancellationToken"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "correctness",
+                  "async"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "csharp.lang.security.sqli-string-format",
+          "level": "error",
+          "message": {
+            "text": "Untrusted order filter string concatenated into SQL command."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/DemoShop.Api/Orders/OrderRepository.cs"
+                },
+                "region": {
+                  "startLine": 42,
+                  "startColumn": 17
+                }
+              }
+            }
+          ],
+          "fingerprints": {
+            "matchBasedId/v1": "sg-demo-0001-sqli-orders"
+          }
+        },
+        {
+          "ruleId": "csharp.lang.correctness.missing-cancellation-token",
+          "message": {
+            "text": "Pass cancellationToken to ToListAsync in OrderService."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/DemoShop.Api/Orders/OrderService.cs"
+                },
+                "region": {
+                  "startLine": 28,
+                  "startColumn": 13
+                }
+              }
+            }
+          ],
+          "fingerprints": {
+            "matchBasedId/v1": "sg-demo-0002-ct-orders"
+          }
+        }
+      ]
+    }
+  ]
+}

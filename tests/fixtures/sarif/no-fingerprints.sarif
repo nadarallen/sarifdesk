@@ -1,0 +1,44 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "MinimalScanner",
+          "version": "1.0.0",
+          "rules": [
+            {
+              "id": "MIN-001",
+              "shortDescription": {
+                "text": "Hardcoded demo token"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "MIN-001",
+          "message": {
+            "text": "Found hardcoded placeholder token in config."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "./src/Config/Defaults.cs"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

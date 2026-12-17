@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "websec-audit",
+          "version": "0.4.0",
+          "informationUri": "https://example.test/websec-audit",
+          "rules": [
+            {
+              "id": "WSA-HDR-001",
+              "name": "MissingContentSecurityPolicy",
+              "shortDescription": {
+                "text": "Missing Content-Security-Policy header"
+              },
+              "fullDescription": {
+                "text": "The HTTP response did not include a Content-Security-Policy header to restrict script and resource origins."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.3",
+                "tags": [
+                  "headers",
+                  "xss"
+                ]
+              }
+            },
+            {
+              "id": "WSA-TLS-002",
+              "name": "WeakTlsVersion",
+              "shortDescription": {
+                "text": "Server accepts TLS 1.1"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "7.4",
+                "tags": [
+                  "tls",
+                  "crypto"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "WSA-HDR-001",
+          "level": "warning",
+          "message": {
+            "text": "Response from https://demo.example.test/ is missing Content-Security-Policy."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "name": "https://demo.example.test/",
+                  "kind": "url"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "wsa-hdr-001-demo-example-test-root"
+          }
+        },
+        {
+          "ruleId": "WSA-TLS-002",
+          "level": "error",
+          "message": {
+            "text": "TLS 1.1 handshake succeeded on https://demo.example.test/checkout."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "name": "https://demo.example.test/checkout",
+                  "kind": "url"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "wsa-tls-002-demo-example-test-checkout"
+          }
+        }
+      ]
+    }
+  ]
+}

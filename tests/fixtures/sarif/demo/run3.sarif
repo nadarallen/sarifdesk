@@ -1,0 +1,71 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Semgrep OSS",
+          "version": "1.95.0",
+          "informationUri": "https://semgrep.dev",
+          "rules": [
+            {
+              "id": "demo.sqli",
+              "shortDescription": { "text": "SQL query built with string interpolation" },
+              "defaultConfiguration": { "level": "error" },
+              "properties": { "security-severity": "8.8", "tags": ["security", "sql-injection"] }
+            },
+            {
+              "id": "demo.open-redirect",
+              "shortDescription": { "text": "Unvalidated redirect target" },
+              "defaultConfiguration": { "level": "warning" },
+              "properties": { "security-severity": "6.1", "tags": ["security", "redirect"] }
+            },
+            {
+              "id": "demo.hardcoded-secret",
+              "shortDescription": { "text": "Hardcoded credential literal" },
+              "defaultConfiguration": { "level": "error" },
+              "properties": { "security-severity": "7.5", "tags": ["security", "secrets"] }
+            },
+            {
+              "id": "demo.missing-csrf",
+              "shortDescription": { "text": "POST endpoint lacks antiforgery validation" },
+              "defaultConfiguration": { "level": "error" },
+              "properties": { "security-severity": "6.8", "tags": ["security", "csrf"] }
+            }
+          ]
+        }
+      },
+      "invocations": [{ "executionSuccessful": true }],
+      "results": [
+        {
+          "ruleId": "demo.sqli",
+          "level": "error",
+          "message": { "text": "User search query concatenated into SQL command." },
+          "locations": [{ "physicalLocation": { "artifactLocation": { "uri": "src/Catalog/SearchRepo.cs" }, "region": { "startLine": 31, "startColumn": 12 } } }],
+          "fingerprints": { "demoId": "demo-f1-sqli" }
+        },
+        {
+          "ruleId": "demo.open-redirect",
+          "level": "warning",
+          "message": { "text": "Return URL parameter passed directly to Redirect." },
+          "locations": [{ "physicalLocation": { "artifactLocation": { "uri": "src/Auth/LoginController.cs" }, "region": { "startLine": 44, "startColumn": 9 } } }],
+          "fingerprints": { "demoId": "demo-f2-redirect" }
+        },
+        {
+          "ruleId": "demo.missing-csrf",
+          "level": "error",
+          "message": { "text": "Checkout POST handler is missing ValidateAntiForgeryToken." },
+          "locations": [{ "physicalLocation": { "artifactLocation": { "uri": "src/Checkout/CheckoutController.cs" }, "region": { "startLine": 62, "startColumn": 5 } } }],
+          "fingerprints": { "demoId": "demo-f5-csrf" }
+        },
+        {
+          "ruleId": "demo.hardcoded-secret",
+          "level": "error",
+          "message": { "text": "Placeholder signing token committed in ShippingClient." },
+          "locations": [{ "physicalLocation": { "artifactLocation": { "uri": "src/Shipping/ShippingClient.cs" }, "region": { "startLine": 15, "startColumn": 25 } } }],
+          "fingerprints": { "demoId": "demo-f3-secret" }
+        }
+      ]
+    }
+  ]
+}

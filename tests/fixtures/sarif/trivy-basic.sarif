@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Trivy",
+          "version": "0.58.1",
+          "informationUri": "https://trivy.dev",
+          "rules": [
+            {
+              "id": "CVE-2025-0001",
+              "name": "DemoPackageVulnerability",
+              "shortDescription": {
+                "text": "Example.HttpClient buffer handling flaw"
+              },
+              "fullDescription": {
+                "text": "A fictional vulnerability in Example.HttpClient before 2.1.4 allows crafted headers to trigger excessive memory allocation."
+              },
+              "helpUri": "https://avd.aquasec.com/nvd/cve-2025-0001",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "7.5",
+                "tags": [
+                  "vulnerability",
+                  "HIGH"
+                ]
+              }
+            },
+            {
+              "id": "DS002",
+              "name": "RootUserInDockerfile",
+              "shortDescription": {
+                "text": "Container runs as root user"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "4.0",
+                "tags": [
+                  "misconfiguration",
+                  "docker"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "CVE-2025-0001",
+          "level": "error",
+          "message": {
+            "text": "Package Example.HttpClient@2.1.0 has known vulnerability CVE-2025-0001. Fixed in 2.1.4."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "package-lock.json"
+                },
+                "region": {
+                  "startLine": 114,
+                  "startColumn": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "trivy/pkgId": "Example.HttpClient@2.1.0:CVE-2025-0001"
+          }
+        },
+        {
+          "ruleId": "DS002",
+          "level": "warning",
+          "message": {
+            "text": "Specify at least one USER command in Dockerfile with non-root user."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "trivy/misconfigId": "Dockerfile:DS002"
+          }
+        }
+      ]
+    }
+  ]
+}

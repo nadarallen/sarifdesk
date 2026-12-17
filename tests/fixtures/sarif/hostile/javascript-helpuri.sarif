@@ -1,0 +1,35 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "HostileUriTool",
+          "informationUri": "javascript:alert(2)",
+          "rules": [
+            {
+              "id": "URI-001",
+              "shortDescription": { "text": "Dangerous help URI" },
+              "helpUri": "javascript:alert(1)"
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "URI-001",
+          "level": "warning",
+          "message": { "text": "Check help link rendering." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/App.cs" },
+                "region": { "startLine": 1 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

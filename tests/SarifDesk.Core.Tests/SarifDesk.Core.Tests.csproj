@@ -13,4 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SarifDesk.Core\SarifDesk.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\fixtures\sarif\**\*" LinkBase="fixtures\sarif" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

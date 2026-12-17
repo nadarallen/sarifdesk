@@ -106,7 +106,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 
 # M1: SARIF core (pure C#, no database)
 
-### [ ] M1-01 SARIF fixtures with provenance notes
+### [x] M1-01 SARIF fixtures with provenance notes
 - Requirements: FR-002, FR-003, FR-013, SEC-001.
 - Files: `tests/fixtures/sarif/README.md`, `tests/fixtures/sarif/*.sarif`, `tests/fixtures/sarif/hostile/*.sarif`.
 - Behaviour: hand-written, fictional SARIF (no copied tool output, no real repos or hosts):

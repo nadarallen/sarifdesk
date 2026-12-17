@@ -1,0 +1,35 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "HostileControlTool",
+          "rules": [
+            {
+              "id": "CTL-001",
+              "shortDescription": { "text": "Trojan\u202eSource\u202c check" }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CTL-001",
+          "level": "warning",
+          "message": {
+            "text": "Alert \u001b[31mRED\u001b[0m and bidi \u202ereversed\u202c text."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Auth.cs" },
+                "region": { "startLine": 10 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
