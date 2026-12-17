@@ -100,7 +100,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Acceptance: `A-NET` and the YAML check.
 - DoD: no secret names other than the two in `.env.example`.
 
-**M0 exit gate:** [ ] 3 tasks ticked · [ ] coordinator pushed and CI is green · [ ] TASKS.md Handoff updated. **STOP.**
+**M0 exit gate:** [x] 3 tasks ticked · [x] coordinator pushed and CI is green · [x] TASKS.md Handoff updated. **STOP.**
 
 ---
 
