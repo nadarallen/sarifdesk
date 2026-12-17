@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SarifDesk.Core/SarifDesk.Core.csproj" />
+    <Project Path="src/SarifDesk.Data/SarifDesk.Data.csproj" />
+    <Project Path="src/SarifDesk.Web/SarifDesk.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SarifDesk.Core.Tests/SarifDesk.Core.Tests.csproj" />
+    <Project Path="tests/SarifDesk.Web.Tests/SarifDesk.Web.Tests.csproj" />
+  </Folder>
+</Solution>

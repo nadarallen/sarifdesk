@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\SarifDesk.Core\SarifDesk.Core.csproj" />
+    <ProjectReference Include="..\SarifDesk.Data\SarifDesk.Data.csproj" />
+  </ItemGroup>
+</Project>

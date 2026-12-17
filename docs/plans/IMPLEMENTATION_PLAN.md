@@ -66,7 +66,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 
 # M0: Skeleton, host baseline, CI
 
-### [ ] M0-01 Solution skeleton and build settings
+### [x] M0-01 Solution skeleton and build settings
 - Requirements: NFR-001, NFR-002.
 - Files: `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `SarifDesk.slnx`, `.config/dotnet-tools.json`, `src/SarifDesk.Core/SarifDesk.Core.csproj`, `src/SarifDesk.Data/SarifDesk.Data.csproj`, `src/SarifDesk.Web/SarifDesk.Web.csproj`, `src/SarifDesk.Web/Program.cs`, `tests/SarifDesk.Core.Tests/*`, `tests/SarifDesk.Web.Tests/*`, `.gitignore`.
 - Behaviour:
