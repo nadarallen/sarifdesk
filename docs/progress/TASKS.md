@@ -3,10 +3,18 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** Start M0 (solution skeleton, host baseline, CI) through Google Antigravity once the blockers below are cleared.
-- **State:** **planning complete, no code yet** (2026-12-16). Brief, requirements, architecture, API contracts, ADR 0001 (Proposed) and the M0–M4 plan are written. Nothing built or run; no `.sln`/`.slnx` exists.
-- **Last verified state:** scaffold commit `13f1b62`; planning docs written by the architect 2026-12-16, not yet committed.
-- **Next action:** coordinator commits the planning docs, gets the user's answers to D1/D2/D4, then briefs Antigravity with **M0 only** (`docs/plans/IMPLEMENTATION_PLAN.md`): "STOP after M0, do not start M1, do not push."
+- **Goal right now:** Complete M0 review and verify GitHub Actions CI on first push before starting M1.
+- **State:** **M0 implementation complete locally** (2026-12-17) on branch `t3/m0-project-scaffold`. Solution skeleton, host baseline (problem details, security headers, OpenTelemetry, TimeProvider, Kestrel config), CI workflow, MIT licence, README stub, `.env.example`, and `.dockerignore` are committed. Stopped at M0 exit gate as instructed.
+- **Last verified state:**
+  - `dotnet --version` -> `10.0.405`
+  - `dotnet build -m:2 -warnaserror` -> succeeded (0 warnings, 0 errors)
+  - `dotnet test -m:2` -> passed (`SarifDesk.Core.Tests` 1/1, `SarifDesk.Web.Tests` 6/6)
+  - `dotnet format --verify-no-changes` -> passed (exit 0)
+  - `dotnet test -m:2 --no-build --collect:"XPlat Code Coverage"` -> passed, Cobertura XML produced under `tests/*/TestResults/`
+  - `dotnet list package --vulnerable --include-transitive` -> 0 vulnerable packages across all 5 projects
+  - `curl -isS http://127.0.0.1:5088/health/live` -> HTTP 200 `Healthy` with CSP, `nosniff`, `no-referrer`, and no `Server` header
+  - **UNVERIFIED:** `.github/workflows/ci.yml` YAML parse (`PyYAML` not installed), `actionlint` (not installed), and remote CI execution (not pushed).
+- **Next action:** coordinator pushes/runs CI on GitHub, verifies CI is green, ticks the M0 exit gate in `docs/plans/IMPLEMENTATION_PLAN.md`, and briefs Antigravity for M1.
 - **Blockers:**
   1. RESOLVED: .NET 10 SDK 10.0.405 installed user-locally in ~/.dotnet (user approved D1, 2026-12-16).
   2. User go-ahead on timing (plan D2): the critique recommends finishing the earlier projects first.
@@ -22,7 +30,7 @@ See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 s
 | T-002 | Research the stack options | researcher → critic | job repo `docs/research/mobile-dotnet-project-ideas*.md` | done | 2026-12-16 |
 | T-003 | Architecture, contracts, ADR 0001, plan, AGENTS.md | architect | docs/ARCHITECTURE.md, docs/API_CONTRACTS.md, docs/decisions/, docs/plans/, AGENTS.md | done (ADR Proposed) | uncommitted |
 | T-004 | User approvals D1, D2, D4 | user | — | pending user approval | — |
-| M0 | Skeleton, host baseline, CI (M0-01..03) | implementation (Antigravity) | per plan | in progress | M0-02 done |
+| M0 | Skeleton, host baseline, CI (M0-01..03) | implementation (Antigravity) | per plan | review | M0-01..03 committed on `t3/m0-project-scaffold` |
 | M1 | SARIF core (M1-01..06) | implementation (Antigravity) | per plan | todo | — |
 | M2 | Persistence, auth, API (M2-01..05) | implementation (Antigravity) | per plan | todo | — |
 | M3 | Blazor dashboard (M3-01..04) | implementation (Antigravity) | per plan | todo | — |

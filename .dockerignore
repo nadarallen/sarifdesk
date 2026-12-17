@@ -1,0 +1,14 @@
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+.vs/
+**/bin/
+**/obj/
+**/TestResults/
+coverage/
+*.trx
+*.user
+*.swp
+.DS_Store

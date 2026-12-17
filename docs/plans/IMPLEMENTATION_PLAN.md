@@ -88,7 +88,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Acceptance: `A-NET`.
 - DoD: `curl -i localhost:<port>/health/live` shows the headers (pasted in the commit message).
 
-### [ ] M0-03 GitHub Actions CI, licence, README stub, env example
+### [x] M0-03 GitHub Actions CI, licence, README stub, env example
 - Requirements: NFR-002, NFR-003, NFR-007, SEC-012, SEC-014.
 - Files: `.github/workflows/ci.yml`, `LICENSE`, `README.md`, `.env.example`, `.dockerignore`.
 - Behaviour:
