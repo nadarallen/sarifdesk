@@ -127,7 +127,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Edge cases: empty `results` array (valid, zero results); `results` missing (valid); BOM at start; numbers as strings in `security-severity` (`"7.5"` → 7.5; out of 0–10 → null).
 - Acceptance: `A-NET`.
 
-### [ ] M1-03 `Sanitizer`
+### [x] M1-03 `Sanitizer`
 - Requirements: SEC-004.
 - Files: `src/SarifDesk.Core/Text/Sanitizer.cs`, `tests/SarifDesk.Core.Tests/Text/SanitizerTests.cs`.
 - Signatures: `public static string Clean(string? input, int maxChars)`; `public static string? CleanOrNull(string? input, int maxChars)`.
