@@ -20,6 +20,9 @@ _Owner: coordinator. Read this first in every session. Detail goes in linked fil
   2. User go-ahead on timing (plan D2): the critique recommends finishing the earlier projects first.
   3. ADR 0001 is Proposed; needs the user's approval (plan D4).
 
+## HOLD (2026-12-17)
+Antigravity quota exhausted mid-M1 (five-hour 0%, resets about 4h after 2026-12-17; weekly 8%, resets 2026-12-22). Branch `t3/m1-sarif-core` holds M1-01..M1-03 commits (unverified, not merged) plus uncommitted M1-04 work. Resume: re-brief Antigravity to continue M1 from M1-04 on that branch (verify M1-01..03 first), then QA review, merge, push. M2-M4 not started.
+
 ## Open decisions
 See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 start date, D3 hookbastion stretch, D4 ADR 0001).
 
