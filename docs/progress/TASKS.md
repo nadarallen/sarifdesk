@@ -22,7 +22,7 @@ See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 s
 | T-002 | Research the stack options | researcher → critic | job repo `docs/research/mobile-dotnet-project-ideas*.md` | done | 2026-12-16 |
 | T-003 | Architecture, contracts, ADR 0001, plan, AGENTS.md | architect | docs/ARCHITECTURE.md, docs/API_CONTRACTS.md, docs/decisions/, docs/plans/, AGENTS.md | done (ADR Proposed) | uncommitted |
 | T-004 | User approvals D1, D2, D4 | user | — | pending user approval | — |
-| M0 | Skeleton, host baseline, CI (M0-01..03) | implementation (Antigravity) | per plan | in progress | M0-01 done |
+| M0 | Skeleton, host baseline, CI (M0-01..03) | implementation (Antigravity) | per plan | in progress | M0-02 done |
 | M1 | SARIF core (M1-01..06) | implementation (Antigravity) | per plan | todo | — |
 | M2 | Persistence, auth, API (M2-01..05) | implementation (Antigravity) | per plan | todo | — |
 | M3 | Blazor dashboard (M3-01..04) | implementation (Antigravity) | per plan | todo | — |

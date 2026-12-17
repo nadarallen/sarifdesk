@@ -80,7 +80,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Acceptance: `A-NET`.
 - DoD: `dotnet --version` output and the three command results in the commit message.
 
-### [ ] M0-02 Web host baseline: problem details, security headers, telemetry, time
+### [x] M0-02 Web host baseline: problem details, security headers, telemetry, time
 - Requirements: NFR-006, NFR-010, SEC-011, SEC-013.
 - Files: `src/SarifDesk.Web/Program.cs`, `src/SarifDesk.Web/Api/Problems.cs`, `src/SarifDesk.Web/SecurityHeadersMiddleware.cs`, `src/SarifDesk.Web/Observability/Telemetry.cs`, `src/SarifDesk.Web/appsettings.json`, `tests/SarifDesk.Web.Tests/Host/*`.
 - Behaviour: `AddProblemDetails` with a customiser that sets `type` = `https://sarifdesk.dev/problems/<code>` and adds `traceId`; `UseExceptionHandler` returns `internal` with no stack trace outside Development; security headers middleware per SEC-011; `TimeProvider.System` registered as a singleton; OpenTelemetry tracing + metrics + logging with `ActivitySource`/`Meter` named `SarifDesk`, OTLP exporter added only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; Kestrel `AddServerHeader = false`.
