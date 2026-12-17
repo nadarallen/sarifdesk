@@ -118,7 +118,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Acceptance: `A-NET`.
 - DoD: total fixture size < 200 KiB.
 
-### [ ] M1-02 `SarifReader` with the subset model and caps
+### [x] M1-02 `SarifReader` with the subset model and caps
 - Requirements: FR-002, FR-003, SEC-001, SEC-002, SEC-005.
 - Files: `src/SarifDesk.Core/Sarif/*`, `tests/SarifDesk.Core.Tests/Sarif/*`.
 - Signatures: `public sealed record SarifLog(IReadOnlyList<SarifRun> Runs)`; `SarifRun`, `SarifRule`, `SarifResult`, `SarifLocation` records per ARCHITECTURE §5.1; `public sealed class SarifLimits { MaxDepth=64; MaxRuns=10; MaxResults=20000; MaxRulesPerRun=5000 }`; `public static class SarifReader { public static SarifLog Read(ReadOnlyMemory<byte> utf8Json, SarifLimits limits); }`; `public sealed class SarifParseException(string code, string detail) : Exception` with `Code` matching API_CONTRACTS §2 codes.
