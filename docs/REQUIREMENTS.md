@@ -42,7 +42,7 @@ _Priority: **M** = must (v1), **S** = should (v1 if on schedule), **C** = could 
 | SEC-001 | Treat every SARIF upload as untrusted input. | All caps in SEC-002..006 enforced before persistence | critique §4 |
 | SEC-002 | Size and depth caps | Request body ≤ 10 MiB (413); JSON depth ≤ 64 (400); ≤ 10 runs, ≤ 20,000 results per log, ≤ 5,000 rules per run (422) | critique §4 |
 | SEC-003 | No raw markup rendering | `MarkupString`, `Html.Raw` and markdown renderers are banned; `message.markdown` and any `*.markdown` fields are discarded at parse time; an architecture test fails the build if `MarkupString` appears in `src/` | critique §4 |
-| SEC-004 | Text sanitising | Strip C0/C1 control characters (except `\n`, `\t`) and Unicode bidi controls (U+202A–U+202E, U+2066–U+2069) from all stored SARIF strings; truncate to the field caps in ARCHITECTURE §5.2 | architect (Trojan Source) |
+| SEC-004 | Text sanitising | Strip C0/C1 control characters (except `\n`, `\t`) and Unicode bidi controls (U+202A–U+202E, U+2066–U+2069, U+200E/U+200F, U+061C) from all stored SARIF strings; truncate to the field caps in ARCHITECTURE §5.2 | architect (Trojan Source) |
 | SEC-005 | Paths are display-only | `artifactLocation.uri` is stored and displayed as text, never resolved against a filesystem, never fetched, never rendered as a link | critique §4 |
 | SEC-006 | Links | A SARIF `helpUri` is rendered as a link only if it is an absolute `https` or `http` URI; links carry `rel="noopener noreferrer nofollow"` and `target="_blank"`; otherwise shown as text | architect |
 | SEC-007 | API keys | Format `sdk_<keyId>_<secret>`; only the SHA-256 of the secret is stored; compared with `CryptographicOperations.FixedTimeEquals`; shown once at creation; revocable | critique §4 |
