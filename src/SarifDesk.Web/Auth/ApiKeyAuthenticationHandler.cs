@@ -32,6 +32,9 @@ public sealed class ApiKeyAuthenticationHandler(
     /// <summary>Claim type used once per granted scope.</summary>
     public const string ScopeClaim = "scope";
 
+    /// <summary>Set on the request when a presented key was refused, whatever status the response ends up with.</summary>
+    public const string RejectedKeyItem = "sarifdesk.rejected-key";
+
     private const string BearerPrefix = "Bearer ";
     private static readonly TimeSpan LastUsedThrottle = TimeSpan.FromMinutes(1);
 
@@ -41,6 +44,13 @@ public sealed class ApiKeyAuthenticationHandler(
     /// <inheritdoc />
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        // Keys mean something only on the API. Elsewhere, reading one would be a database lookup
+        // that the failed-authentication limiter (which covers /api) never sees.
+        if (!Request.Path.StartsWithSegments("/api"))
+        {
+            return AuthenticateResult.NoResult();
+        }
+
         var header = Request.Headers.Authorization.ToString();
         if (!header.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
         {
@@ -84,5 +94,9 @@ public sealed class ApiKeyAuthenticationHandler(
         return Task.CompletedTask;
     }
 
-    private static AuthenticateResult Invalid() => AuthenticateResult.Fail("Invalid API key.");
+    private AuthenticateResult Invalid()
+    {
+        Context.Items[RejectedKeyItem] = true;
+        return AuthenticateResult.Fail("Invalid API key.");
+    }
 }

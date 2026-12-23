@@ -56,7 +56,9 @@ public sealed class AuthFailureLimiter : IDisposable
 
         await next(context);
 
-        if (context.Response.StatusCode is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden)
+        // The rejected-key mark catches refusals that do not show in the status, such as a 404 for an unknown path.
+        if (context.Items.ContainsKey(ApiKeyAuthenticationHandler.RejectedKeyItem)
+            || context.Response.StatusCode is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden)
         {
             _limiter.AttemptAcquire(context).Dispose();
         }

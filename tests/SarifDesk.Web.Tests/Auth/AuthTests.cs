@@ -32,7 +32,7 @@ public sealed class AuthTests(PostgresFixture postgres) : IAsyncLifetime
     {
         using var client = Probe().CreateClient();
 
-        using var response = await client.GetAsync("/probe/read", Ct);
+        using var response = await client.GetAsync("/api/probe/read", Ct);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -50,7 +50,7 @@ public sealed class AuthTests(PostgresFixture postgres) : IAsyncLifetime
         var bodies = new List<string>();
         foreach (var header in new[] { null, "Bearer nonsense", "Basic abc", "Bearer " + unknown, "Bearer " + wrongSecret })
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, "/probe/read");
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/probe/read");
             if (header is not null)
             {
                 request.Headers.TryAddWithoutValidation("Authorization", header);
@@ -74,14 +74,14 @@ public sealed class AuthTests(PostgresFixture postgres) : IAsyncLifetime
         var key = await _factory.CreateKeyAsync(KeyScope.Read);
         using var probe = Probe();
         using var client = Client(probe, key);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/probe/read", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/probe/read", Ct)).StatusCode);
 
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             Assert.True(await scope.ServiceProvider.GetRequiredService<KeyService>().RevokeAsync(key.Split('_')[1], Ct));
         }
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/probe/read", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/probe/read", Ct)).StatusCode);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed class AuthTests(PostgresFixture postgres) : IAsyncLifetime
         using var probe = Probe();
         using var client = Client(probe, await _factory.CreateKeyAsync(KeyScope.Ingest));
 
-        using var response = await client.GetAsync("/probe/read", Ct);
+        using var response = await client.GetAsync("/api/probe/read", Ct);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Contains("problems/forbidden", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public sealed class AuthTests(PostgresFixture postgres) : IAsyncLifetime
         using var probe = Probe();
         using var client = Client(probe, await _factory.CreateKeyAsync(scopes));
 
-        using var response = await client.GetAsync("/probe/" + route, Ct);
+        using var response = await client.GetAsync("/api/probe/" + route, Ct);
 
         Assert.Equal(expected, response.StatusCode);
     }
@@ -119,7 +119,7 @@ public sealed class AuthTests(PostgresFixture postgres) : IAsyncLifetime
         using var probe = Probe();
         using var client = Client(probe, await _factory.CreateKeyAsync(KeyScope.Triage));
 
-        using var response = await client.GetAsync("/probe/read", Ct);
+        using var response = await client.GetAsync("/api/probe/read", Ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -131,13 +131,13 @@ public sealed class AuthTests(PostgresFixture postgres) : IAsyncLifetime
         using var client = Client(probe, await _factory.CreateKeyAsync(KeyScope.Read));
         var start = _factory.Time.GetUtcNow();
 
-        await client.GetAsync("/probe/read", Ct);
+        await client.GetAsync("/api/probe/read", Ct);
         _factory.Time.Advance(TimeSpan.FromSeconds(30));
-        await client.GetAsync("/probe/read", Ct);
+        await client.GetAsync("/api/probe/read", Ct);
         Assert.Equal(start, await LastUsedAsync());
 
         _factory.Time.Advance(TimeSpan.FromSeconds(31));
-        await client.GetAsync("/probe/read", Ct);
+        await client.GetAsync("/api/probe/read", Ct);
         Assert.Equal(start.AddSeconds(61), await LastUsedAsync());
     }
 
@@ -154,10 +154,10 @@ public sealed class AuthTests(PostgresFixture postgres) : IAsyncLifetime
         var secret = key[13..];
 
         using var ok = Client(probe, key);
-        await ok.GetAsync("/probe/read", Ct);
-        await ok.GetAsync("/probe/triage", Ct);
+        await ok.GetAsync("/api/probe/read", Ct);
+        await ok.GetAsync("/api/probe/triage", Ct);
         using var bad = Client(probe, key[..^1] + (key[^1] == 'A' ? 'E' : 'A'));
-        await bad.GetAsync("/probe/read", Ct);
+        await bad.GetAsync("/api/probe/read", Ct);
 
         Assert.NotEmpty(logs.Entries);
         Assert.DoesNotContain(logs.Entries, entry => entry.Contains(secret[..^1], StringComparison.Ordinal));
@@ -190,9 +190,9 @@ public sealed class AuthTests(PostgresFixture postgres) : IAsyncLifetime
             app.UseAuthorization();
             app.UseEndpoints(endpoints =>
             {
-                endpoints.MapGet("/probe/ingest", () => "ok").RequireAuthorization(ScopePolicies.Ingest);
-                endpoints.MapGet("/probe/read", () => "ok").RequireAuthorization(ScopePolicies.Read);
-                endpoints.MapGet("/probe/triage", () => "ok").RequireAuthorization(ScopePolicies.Triage);
+                endpoints.MapGet("/api/probe/ingest", () => "ok").RequireAuthorization(ScopePolicies.Ingest);
+                endpoints.MapGet("/api/probe/read", () => "ok").RequireAuthorization(ScopePolicies.Read);
+                endpoints.MapGet("/api/probe/triage", () => "ok").RequireAuthorization(ScopePolicies.Triage);
             });
         };
     }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SarifDesk.Core.Keys;
 using SarifDesk.Web.Tests.Infrastructure;
 using Xunit;
@@ -95,6 +96,73 @@ public sealed class AuthFailureLimitTests(PostgresFixture postgres) : IAsyncLife
 
         Assert.Equal(HttpStatusCode.TooManyRequests, await SendAsync("192.0.2.2", "nonsense"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync("192.0.2.1", key));
+    }
+
+    [Fact]
+    public async Task BadKey_OutsideApi_CausesNoKeyLookup()
+    {
+        var lookups = new KeyQueryCounter();
+        using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureLogging(logging =>
+        {
+            logging.AddProvider(lookups);
+            logging.AddFilter<KeyQueryCounter>(null, LogLevel.Information);
+        }));
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", ApiKeyFormat.Generate().FullKey);
+
+        for (var i = 0; i < 40; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live", Ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/nothing", Ct)).StatusCode);
+        }
+
+        Assert.Equal(0, lookups.Count);
+
+        // Control: the counter does see the lookup an API path causes.
+        await client.GetAsync("/api/v1/projects", Ct);
+        Assert.Equal(1, lookups.Count);
+    }
+
+    [Fact]
+    public async Task BadKey_OnUnknownApiPath_IsCounted()
+    {
+        using var guesser = _factory.CreateClientWithKey(ApiKeyFormat.Generate().FullKey);
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await guesser.GetAsync("/api/v1/nothing", Ct)).StatusCode);
+        }
+
+        using var blocked = await guesser.GetAsync("/api/v1/nothing", Ct);
+
+        await blocked.AssertProblemAsync(HttpStatusCode.TooManyRequests, "rate-limited");
+    }
+
+    /// <summary>Counts the SQL commands EF Core logs against the key table.</summary>
+    private sealed class KeyQueryCounter : ILoggerProvider, ILogger
+    {
+        private int _count;
+
+        public int Count => Volatile.Read(ref _count);
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (formatter(state, exception).Contains("FROM api_keys", StringComparison.Ordinal))
+            {
+                Interlocked.Increment(ref _count);
+            }
+        }
+
+        public void Dispose()
+        {
+        }
     }
 
     // The test server has no network, so the client address is supplied by the test.
