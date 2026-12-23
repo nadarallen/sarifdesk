@@ -1,5 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
+using SarifDesk.Core.Text;
 
 namespace SarifDesk.Core.Sarif;
 
@@ -8,6 +10,7 @@ namespace SarifDesk.Core.Sarif;
 /// </summary>
 public static class SarifReader
 {
+    private const int MaxIdChars = 255;
     private const int MaxTagsPerRule = 10;
     private static ReadOnlySpan<byte> Utf8Bom => [0xEF, 0xBB, 0xBF];
 
@@ -88,7 +91,7 @@ public static class SarifReader
     {
         var driver = GetDriverElement(runElement);
         var toolName = GetOptionalString(driver, "name");
-        if (string.IsNullOrWhiteSpace(toolName))
+        if (!HasNonEmptyId(toolName))
         {
             throw new SarifParseException("missing-tool-name", "Run is missing tool.driver.name.");
         }
@@ -176,7 +179,7 @@ public static class SarifReader
             }
 
             var id = GetOptionalString(ruleElement, "id");
-            if (string.IsNullOrWhiteSpace(id))
+            if (!HasNonEmptyId(id))
             {
                 throw new SarifParseException("malformed-sarif", "Rule is missing required 'id'.");
             }
@@ -267,7 +270,7 @@ public static class SarifReader
         Dictionary<string, SarifRule> rulesById)
     {
         var ruleId = GetOptionalString(resultElement, "ruleId");
-        if (!string.IsNullOrEmpty(ruleId))
+        if (HasNonEmptyId(ruleId))
         {
             rulesById.TryGetValue(ruleId, out var matched);
             return (ruleId, matched);
@@ -520,6 +523,9 @@ public static class SarifReader
 
         return element;
     }
+
+    private static bool HasNonEmptyId([NotNullWhen(true)] string? value)
+        => !string.IsNullOrWhiteSpace(Sanitizer.Clean(value, MaxIdChars));
 
     private static string? NormalizeLevel(string? raw)
     {

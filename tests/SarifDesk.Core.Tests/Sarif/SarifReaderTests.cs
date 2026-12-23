@@ -213,6 +213,36 @@ public sealed class SarifReaderTests
     }
 
     [Fact]
+    public void Read_ToolNameOnlyControlChars_ThrowsMissingToolName()
+    {
+        var json = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"\u0001\u202e"}}}]}"""u8.ToArray();
+        Assert.Equal("missing-tool-name", Assert.Throws<SarifParseException>(() => SarifReader.Read(json, new())).Code);
+    }
+
+    [Fact]
+    public void Read_DriverRuleIdOnlyControlChars_ThrowsMalformed()
+    {
+        var json = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Test","rules":[{"id":"\u0001\u202e"}]}},"results":[]}]}"""u8.ToArray();
+        Assert.Equal("malformed-sarif", Assert.Throws<SarifParseException>(() => SarifReader.Read(json, new())).Code);
+    }
+
+    [Fact]
+    public void Read_RuleIdOnlyControlChars_FallsBackToRuleIndex()
+    {
+        var json = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Test","rules":[{"id":"R1"}]}},"results":[{"ruleId":"\u0001\u202e","ruleIndex":0,"message":{"text":"x"}}]}]}"""u8.ToArray();
+        var log = SarifReader.Read(json, new());
+        var result = Assert.Single(Assert.Single(log.Runs).Results);
+        Assert.Equal("R1", result.RuleId);
+    }
+
+    [Fact]
+    public void Read_RuleIdOnlyControlCharsWithoutRuleIndex_ThrowsResultWithoutRule()
+    {
+        var json = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Test"}},"results":[{"ruleId":"\u0001\u202e","message":{"text":"x"}}]}]}"""u8.ToArray();
+        Assert.Equal("result-without-rule", Assert.Throws<SarifParseException>(() => SarifReader.Read(json, new())).Code);
+    }
+
+    [Fact]
     public void Read_NotJson_ThrowsMalformed()
     {
         var ex = Assert.Throws<SarifParseException>(() =>
