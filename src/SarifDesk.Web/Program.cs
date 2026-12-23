@@ -30,6 +30,7 @@ builder.Services.AddHealthChecks()
             await db.Database.CanConnectAsync(ct) && !(await db.Database.GetPendingMigrationsAsync(ct)).Any());
 builder.Services.AddApiKeyAuth();
 builder.Services.AddSarifDeskRateLimiting();
+builder.Services.AddSingleton<AuthFailureLimiter>();
 builder.Services.AddValidation();
 
 // Bad bodies become a plain 400 that the status-code pages turn into problem details, in every environment.
@@ -55,6 +56,11 @@ var app = builder.Build();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+// Before authentication, so a blocked client causes no key lookup.
+var authFailures = app.Services.GetRequiredService<AuthFailureLimiter>();
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/api"),
+    branch => branch.Use(next => context => authFailures.InvokeAsync(context, next)));
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

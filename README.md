@@ -27,6 +27,8 @@ dotnet run --project src/SarifDesk.Web
 
 API rate limits are per key and per minute: `SarifDesk__RateLimits__ApiPerMinute` (default 120) and
 `SarifDesk__RateLimits__IngestPerMinute` (default 10).
+Failed sign-ins (401 and 403) are limited per client address, before any key lookup:
+`SarifDesk__RateLimits__AuthFailuresPerMinute` (default 20). Behind a reverse proxy all clients share its address.
 
 Upload a scan (key with the `ingest` scope; limit `SarifDesk__MaxUploadBytes`, default 10 MiB):
 

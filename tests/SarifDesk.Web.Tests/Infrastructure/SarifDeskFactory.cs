@@ -19,6 +19,7 @@ public sealed class SarifDeskFactory(string connectionString, IReadOnlyDictionar
         // High limits keep unrelated tests from tripping the limiter; rate-limit tests override them.
         builder.UseSetting("SarifDesk:RateLimits:IngestPerMinute", "100000");
         builder.UseSetting("SarifDesk:RateLimits:ApiPerMinute", "100000");
+        builder.UseSetting("SarifDesk:RateLimits:AuthFailuresPerMinute", "100000");
         foreach (var (key, value) in settings ?? new Dictionary<string, string>())
         {
             builder.UseSetting(key, value);
