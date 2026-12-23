@@ -35,6 +35,11 @@ public static partial class RunsEndpoints
             .RequireRateLimiting(RateLimiting.Ingest)
             .Produces<IngestResult>(StatusCodes.Status201Created)
             .Produces<IngestResult>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .AddOpenApiOperationTransformer((operation, _, _) =>
             {
                 // The body is read by hand for the size cap, so the generator cannot see it.
@@ -51,16 +56,24 @@ public static partial class RunsEndpoints
             });
         api.MapGet("/projects/{slug}/runs", ListAsync)
             .RequireAuthorization(ScopePolicies.Read)
-            .Produces<Page<RunDto>>();
+            .Produces<Page<RunDto>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
         api.MapGet("/projects/{slug}/trend", TrendAsync)
             .RequireAuthorization(ScopePolicies.Read)
-            .Produces<IReadOnlyList<TrendPoint>>();
+            .Produces<IReadOnlyList<TrendPoint>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
         api.MapGet("/runs/{runId:guid}", GetAsync)
             .RequireAuthorization(ScopePolicies.Read)
-            .Produces<RunDto>();
+            .Produces<RunDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
         api.MapGet("/runs/{baseRunId:guid}/diff/{headRunId:guid}", DiffAsync)
             .RequireAuthorization(ScopePolicies.Read)
-            .Produces<RunDiff>();
+            .Produces<RunDiff>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
     }
 
     private static async Task<IResult> ListAsync(

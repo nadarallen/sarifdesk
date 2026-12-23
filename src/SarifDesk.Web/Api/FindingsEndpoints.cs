@@ -19,13 +19,21 @@ public static class FindingsEndpoints
     {
         api.MapGet("/projects/{slug}/findings", ListAsync)
             .RequireAuthorization(ScopePolicies.Read)
-            .Produces<Page<FindingSummary>>();
+            .Produces<Page<FindingSummary>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
         api.MapGet("/findings/{findingId:guid}", GetAsync)
             .RequireAuthorization(ScopePolicies.Read)
-            .Produces<FindingDetail>();
+            .Produces<FindingDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
         api.MapPatch("/findings/{findingId:guid}/triage", TriageAsync)
             .RequireAuthorization(ScopePolicies.Triage)
-            .Produces<FindingDetail>();
+            .WithMetadata(JsonBodyLimit.Metadata)
+            .Produces<FindingDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType);
     }
 
     private static async Task<IResult> ListAsync(
@@ -77,7 +85,7 @@ public static class FindingsEndpoints
     {
         // AddValidation has already restricted State to the enum names and capped the note.
         var keyId = Guid.Parse(user.FindFirstValue(ApiKeyAuthenticationHandler.KeyUidClaim)!);
-        return await triage.UpdateAsync(findingId, Enum.Parse<TriageState>(body.State!), body.Note, keyId, cancellationToken)
+        return await triage.UpdateAsync(findingId, Enum.Parse<TriageState>(body.State!, ignoreCase: true), body.Note, keyId, cancellationToken)
             ? await GetAsync(findingId, queries, cancellationToken)
             : Problems.NotFound("Finding not found.");
     }

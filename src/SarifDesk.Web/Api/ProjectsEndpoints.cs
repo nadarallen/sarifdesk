@@ -18,13 +18,20 @@ public static class ProjectsEndpoints
     {
         api.MapPost("/projects", CreateAsync)
             .RequireAuthorization(ScopePolicies.Triage)
-            .Produces<ProjectDto>(StatusCodes.Status201Created);
+            .WithMetadata(JsonBodyLimit.Metadata)
+            .Produces<ProjectDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType);
         api.MapGet("/projects", ListAsync)
             .RequireAuthorization(ScopePolicies.Read)
-            .Produces<Page<ProjectSummary>>();
+            .Produces<Page<ProjectSummary>>()
+            .ProducesValidationProblem();
         api.MapGet("/projects/{slug}", GetAsync)
             .RequireAuthorization(ScopePolicies.Read)
-            .Produces<ProjectSummary>();
+            .Produces<ProjectSummary>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static async Task<IResult> CreateAsync(

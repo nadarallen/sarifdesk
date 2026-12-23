@@ -18,6 +18,9 @@ public sealed class FindingsTests(PostgresFixture postgres) : IAsyncLifetime
 {
     private const string Slug = "demo-shop";
 
+    private static readonly string[] AuthStatuses = ["401", "403", "429"];
+    private static readonly string[] UploadStatuses = ["400", "404", "413", "415", "422"];
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private readonly SarifDeskFactory _factory = new(postgres.ConnectionString);
@@ -355,6 +358,81 @@ public sealed class FindingsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(expected, operations.Where(o => o.Contains("/api/", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
         var upload = document["paths"]!["/api/v1/projects/{slug}/runs"]!["post"]!;
         Assert.NotNull(upload["requestBody"]!["content"]!["application/sarif+json"]);
+    }
+
+    [Fact]
+    public async Task OpenApi_Document_HasSecuritySchemeErrorsAndOptionalNote()
+    {
+        using var anonymous = _factory.CreateClient();
+        using var response = await anonymous.GetAsync("/openapi/v1.json", Ct);
+        var document = await response.ReadNodeAsync();
+
+        var scheme = document["components"]!["securitySchemes"]!["ApiKey"]!;
+        Assert.Equal(("http", "bearer"), ((string?)scheme["type"], (string?)scheme["scheme"]));
+        Assert.NotNull(document["security"]![0]!["ApiKey"]);
+        foreach (var path in document["paths"]!.AsObject().Where(p => p.Key.StartsWith("/api/", StringComparison.Ordinal)))
+        {
+            foreach (var operation in path.Value!.AsObject())
+            {
+                var responses = operation.Value!["responses"]!.AsObject();
+                Assert.All(AuthStatuses, status => Assert.True(responses.ContainsKey(status), path.Key + status));
+            }
+        }
+
+        var upload = document["paths"]!["/api/v1/projects/{slug}/runs"]!["post"]!["responses"]!.AsObject();
+        Assert.All(UploadStatuses, status => Assert.True(upload.ContainsKey(status), status));
+
+        var update = document["components"]!["schemas"]!["TriageUpdate"]!;
+        Assert.Equal(["state"], update["required"]!.AsArray().Select(r => (string)r!));
+        Assert.Equal(
+            ["Untriaged", "Confirmed", "AcceptedRisk", "FalsePositive"],
+            update["properties"]!["state"]!["enum"]!.AsArray().Select(v => (string)v!));
+    }
+
+    [Fact]
+    public async Task Triage_StateIsCaseInsensitive()
+    {
+        await UploadDemoAsync(1);
+
+        using var response = await PatchAsync(await FindingIdAsync("demo.sqli"), """{"state":"falsepositive"}""");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("FalsePositive", (string?)(await response.ReadNodeAsync())["triage"]);
+    }
+
+    [Theory]
+    [InlineData("""{"state":""")]
+    [InlineData("""{"state":"Confirmed","note":"\ud800"}""")]
+    [InlineData("""{"state":1}""")]
+    public async Task Triage_UnreadableBody_HasErrorsMap(string json)
+    {
+        using var response = await PatchAsync(Guid.CreateVersion7().ToString(), json);
+
+        var problem = await response.AssertProblemAsync(HttpStatusCode.BadRequest, "validation-failed");
+        Assert.NotNull(problem["errors"]!["body"]);
+    }
+
+    [Theory]
+    [InlineData("PATCH", false)]
+    [InlineData("PATCH", true)]
+    [InlineData("POST", false)]
+    [InlineData("POST", true)]
+    public async Task JsonBody_Over64KiB_Returns413(string method, bool chunked)
+    {
+        var path = method == "POST" ? "/api/v1/projects" : $"/api/v1/findings/{Guid.CreateVersion7()}/triage";
+        var bytes = Encoding.UTF8.GetBytes($$"""{"state":"Confirmed","note":"{{new string('a', 1_000_000)}}"}""");
+        using var content = chunked ? new StreamContent(new ForwardOnlyStream(bytes)) : (HttpContent)new ByteArrayContent(bytes);
+        content.Headers.ContentType = new("application/json");
+        using var request = new HttpRequestMessage(new HttpMethod(method), path) { Content = content };
+
+        using var response = await _client.SendAsync(request, Ct);
+
+        await response.AssertProblemAsync(HttpStatusCode.RequestEntityTooLarge, "payload-too-large");
+    }
+
+    private sealed class ForwardOnlyStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        public override bool CanSeek => false;
     }
 
     private static List<string> Rules(JsonNode page) =>

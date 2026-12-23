@@ -149,8 +149,11 @@ public sealed record OccurrenceDto(
 
 /// <summary>Body of <c>PATCH /api/v1/findings/{findingId}/triage</c>. A missing or null note clears it.</summary>
 public sealed record TriageUpdate(
-    [property: Required, AllowedValues("Untriaged", "Confirmed", "AcceptedRisk", "FalsePositive")] string? State,
-    [property: StringLength(2000)] string? Note);
+    [property: Required, RegularExpression(
+        "(?i)^(Untriaged|Confirmed|AcceptedRisk|FalsePositive)$",
+        ErrorMessage = "Must be Untriaged, Confirmed, AcceptedRisk or FalsePositive.")]
+    string? State,
+    [property: StringLength(2000)] string? Note = null);
 
 /// <summary>Findings that differ between two runs of the same project and tool.</summary>
 public sealed record RunDiff(RunDto Base, RunDto Head, Page<FindingSummary> Introduced, Page<FindingSummary> Fixed, int UnchangedCount);

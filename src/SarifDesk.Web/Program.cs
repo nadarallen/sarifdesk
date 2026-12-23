@@ -48,7 +48,7 @@ builder.Services.AddScoped<IngestService>();
 builder.Services.AddScoped<FindingQueries>();
 builder.Services.AddScoped<DiffService>();
 builder.Services.AddScoped<TriageService>();
-builder.Services.AddOpenApi();
+builder.Services.AddSarifDeskOpenApi();
 builder.AddSarifDeskTelemetry();
 
 var app = builder.Build();
@@ -64,11 +64,17 @@ app.UseWhen(
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+app.Use(next => context => JsonBodyLimit.EnforceAsync(context, next));
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 
-var api = app.MapGroup("/api/v1").RequireRateLimiting(RateLimiting.Api);
+// Every API route can refuse the key or the rate; declaring it here puts it in the OpenAPI document.
+var api = app.MapGroup("/api/v1")
+    .RequireRateLimiting(RateLimiting.Api)
+    .ProducesProblem(StatusCodes.Status401Unauthorized)
+    .ProducesProblem(StatusCodes.Status403Forbidden)
+    .ProducesProblem(StatusCodes.Status429TooManyRequests);
 api.MapProjects();
 api.MapRuns();
 api.MapFindings();

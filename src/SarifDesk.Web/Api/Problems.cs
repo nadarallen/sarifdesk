@@ -44,6 +44,12 @@ public static class Problems
                 error => JsonNamingPolicy.CamelCase.ConvertName(error.Key), error => error.Value);
         }
 
+        // A body that never reached validation (bad JSON) still gets the errors map the contract promises.
+        if (problem is not HttpValidationProblemDetails && problem.Type == TypePrefix + "validation-failed")
+        {
+            problem.Extensions["errors"] = new Dictionary<string, string[]> { ["body"] = ["The body could not be read as JSON."] };
+        }
+
         problem.Extensions["traceId"] = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
     }
 
