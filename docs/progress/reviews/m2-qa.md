@@ -88,3 +88,39 @@ do not mark absent findings `Fixed` (contract §5.4 change). Failing test: that 
 
 ## Already decided, not re-litigated
 All-or-nothing upload and zero runs 400; same-tool run merge (fix-up); pre-lookup failed-auth rate limit (fix-up).
+
+## Re-review (cde30da..335de8f)
+
+**Verdict: PASS**, with minor follow-ups.
+
+Run by QA: build `-warnaserror` 0/0; Core 114/114; Web 147/147; format clean; no pending EF model changes; gitleaks: no leaks.
+UNVERIFIED: semgrep, vulnerable-package check, remote CI, container build.
+
+| Item | Status | Test fails without the fix |
+|---|---|---|
+| B1 | fixed: 2,000 results, 1 MB field takes 1.2-1.9 s (control 2.0 s; was 34-76 s), for tool, rule id, description, helpUri, tags | yes, `Upload_LongSharedStrings_IsLinear` (both reverts) |
+| Fingerprints | stable: raw and cleaned names hash equal, 0 mismatches in 20,000 random hostile strings | - |
+| M1 | fixed: A,A,B,A gives 201,200,201,201 and `Regressed` | yes (any-hash and monotonic-clock mutations) |
+| M2 | fixed | yes |
+| Same-tool merge | fixed | yes |
+| Lock | holds | yes (both concurrency tests) |
+| m1 | fixed | yes (scheme, 401, note); state enum is asserted at FindingsTests.cs:388 (my mutation did not compile) |
+| m2 (401/403 limiter) | fixed on routed `/api` endpoints | yes (off, moved after auth, 403 dropped) |
+| m3 | fixed; 413 also confirmed on real Kestrel, sized and chunked | yes |
+| Nits (errors map, case) | fixed | yes |
+
+Migration 0002: up/down/up works on an empty database. Down fails (23505) once any upload has been re-ingested. Nit: document it as one-way.
+
+### Minor follow-ups
+1. **Unrouted paths escape the failure limiter** (`Auth/AuthFailureLimiter.cs:60`, `Program.cs:59-62`). Authentication runs on
+   every request. A well-formed bad key on `/api/v1/nothing` gets 404 (never counted), and on `/health/live` 200, outside `/api`.
+   Confirmed on Kestrel: 80 such requests caused 80 `api_keys` queries. An already blocked client does get 429 on unknown `/api` paths,
+   but not outside `/api`. Impact is one indexed query each; 256-bit secrets cannot be guessed.
+   Fix: authenticate only under `/api` (no default scheme for other paths) and count failed authentication rather than status codes,
+   or count 404s that carried a rejected key. Failing test: limit 2, four bad-key requests to `/api/v1/nothing`, expect 429.
+2. **Shared addresses** (by decision). 20 bad requests per minute from one address block every valid key behind it, repeatably.
+   Behind a reverse proxy or Docker's port proxy all clients may share one address (Docker case not run). Forwarded headers are
+   ignored, so `X-Forwarded-For` cannot bypass it. Fix before any shared deployment: document it, or configure trusted proxies.
+   Requests already in flight also get past the limit (documented in the code); IPv6 clients can rotate addresses.
+3. **Test gap**: replacing `latest.Count == parsed.Count && latest.All(...)` with `latest.Any(...)` (`IngestService.cs:61`) passes
+   all 41 ingest tests. Add: upload [A,B], then a newer B, then [A,B] again; expect 201.
