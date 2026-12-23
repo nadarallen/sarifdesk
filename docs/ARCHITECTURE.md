@@ -163,6 +163,9 @@ read once into a pooled buffer, SHA-256 hashed (for FR-011), then parsed; they a
    is the sanitised message with runs of whitespace collapsed to one space and digits kept.
    Line numbers are **not** part of the fallback (code moves); this means two identical messages in the
    same file collapse into one finding — documented limitation.
+
+Entries in `fingerprints` or `partialFingerprints` whose value is blank or exactly `"requires login"`
+(emitted by logged-out Semgrep) are ignored; if none remain, the next source is used.
 Duplicate fingerprints inside one run are de-duplicated (first occurrence wins; `duplicates` counted).
 
 ### 5.4 Lifecycle (FR-005), per (project, toolName)

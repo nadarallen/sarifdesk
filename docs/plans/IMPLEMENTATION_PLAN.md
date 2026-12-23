@@ -135,7 +135,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Clean_AnsiEscape_Removed`, `Clean_BidiOverride_Removed`, `Clean_EmojiAtBoundary_NotSplit`, `Clean_LongInput_TruncatedWithEllipsis`, `Clean_Null_ReturnsEmpty`, `Clean_NewlinesAndTabs_Kept`.
 - Acceptance: `A-NET`.
 
-### [ ] M1-04 `Fingerprinter`
+### [x] M1-04 `Fingerprinter`
 - Requirements: FR-004.
 - Files: `src/SarifDesk.Core/Findings/Fingerprinter.cs`, `tests/SarifDesk.Core.Tests/Findings/FingerprinterTests.cs`.
 - Signature: `public static string Compute(string toolName, string ruleId, SarifResult result)`.
