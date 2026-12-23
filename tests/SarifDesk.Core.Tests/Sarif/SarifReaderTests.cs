@@ -270,6 +270,35 @@ public sealed class SarifReaderTests
     }
 
     [Fact]
+    public void Read_LoneSurrogateInValue_ThrowsMalformed()
+    {
+        const string json = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Test"}},"results":[{"ruleId":"R1","message":{"text":"\ud800"}}]}]}""";
+
+        var ex = Assert.Throws<SarifParseException>(() => SarifReader.Read(Utf8(json), DefaultLimits));
+        Assert.Equal("malformed-sarif", ex.Code);
+    }
+
+    [Fact]
+    public void Read_LoneSurrogateInFingerprintKey_ThrowsMalformed()
+    {
+        const string json = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Test"}},"results":[{"ruleId":"R1","message":{"text":"x"},"fingerprints":{"\ud800":"val"}}]}]}""";
+
+        var ex = Assert.Throws<SarifParseException>(() => SarifReader.Read(Utf8(json), DefaultLimits));
+        Assert.Equal("malformed-sarif", ex.Code);
+    }
+
+    [Fact]
+    public void Read_RawInvalidUtf8Byte_ThrowsMalformed()
+    {
+        var prefix = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Test"}},"results":[{"ruleId":"R1","message":{"text":"bad"""u8.ToArray();
+        var suffix = """"}}]}]}""""u8.ToArray();
+        byte[] bytes = [.. prefix, 0xFF, .. suffix];
+
+        var ex = Assert.Throws<SarifParseException>(() => SarifReader.Read(bytes, DefaultLimits));
+        Assert.Equal("malformed-sarif", ex.Code);
+    }
+
+    [Fact]
     public void Read_SecuritySeverity_ParsesStringNumberAndRejectsOutOfRange()
     {
         const string json = """

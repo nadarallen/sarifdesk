@@ -23,7 +23,6 @@ public static class SarifReader
             utf8Json = utf8Json[Utf8Bom.Length..];
         }
 
-        JsonDocument doc;
         try
         {
             var options = new JsonDocumentOptions
@@ -32,15 +31,8 @@ public static class SarifReader
                 CommentHandling = JsonCommentHandling.Skip,
                 AllowTrailingCommas = false
             };
-            doc = JsonDocument.Parse(utf8Json, options);
-        }
-        catch (JsonException ex)
-        {
-            throw new SarifParseException("malformed-sarif", "Input is not valid JSON or exceeds the nesting depth limit.", ex);
-        }
+            using var doc = JsonDocument.Parse(utf8Json, options);
 
-        using (doc)
-        {
             if (doc.RootElement.ValueKind != JsonValueKind.Object)
             {
                 throw new SarifParseException("malformed-sarif", "SARIF root must be a JSON object.");
@@ -68,6 +60,13 @@ public static class SarifReader
             }
 
             return new SarifLog(runs);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            throw new SarifParseException(
+                "malformed-sarif",
+                "Input is not valid JSON, contains malformed text, or exceeds the nesting depth limit.",
+                ex);
         }
     }
 
