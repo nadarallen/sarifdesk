@@ -170,4 +170,44 @@ public sealed partial class FingerprinterTests
             Fingerprinter.Compute("Semgrep OSS", "R1", pfpOnly),
             Fingerprinter.Compute("Semgrep OSS", "R1", ignoredFpWithValidPfp));
     }
+
+    [Fact]
+    public void Compute_KnownVector_MultipleKeys_MatchesAscendingOrdinalOrder()
+    {
+        // Preimage: "Tool\nR1\nfp\na=1\nb=2"
+        var result = MakeResult(fingerprints: new Dictionary<string, string>
+        {
+            ["b"] = "2",
+            ["a"] = "1"
+        });
+
+        var fp = Fingerprinter.Compute("Tool", "R1", result);
+
+        Assert.Equal("v1:f7a3fc4f6596ecc18b16888ba0ea3c254432d03475986e73175774e9005e584e", fp);
+    }
+
+    [Fact]
+    public void Compute_ToolNameWithControlOrOver255_CleanedBeforeHashing()
+    {
+        var result = MakeResult(fingerprints: new Dictionary<string, string> { ["k"] = "v" });
+
+        Assert.Equal(
+            Fingerprinter.Compute("Tool", "R1", result),
+            Fingerprinter.Compute("Tool\u0001\u202e", "R1", result));
+        Assert.Equal(
+            Fingerprinter.Compute(new string('T', 254) + "\u2026", "R1", result),
+            Fingerprinter.Compute(new string('T', 260), "R1", result));
+    }
+
+    [Fact]
+    public void Compute_FallbackMessageOver1024_CappedAt1024BeforeHashing()
+    {
+        var overCapA = MakeResult(message: new string('m', 1025) + "A");
+        var overCapB = MakeResult(message: new string('m', 1025) + "B");
+        var exactCapped = MakeResult(message: new string('m', 1023) + "\u2026");
+
+        var fpA = Fingerprinter.Compute("Tool", "R1", overCapA);
+        Assert.Equal(fpA, Fingerprinter.Compute("Tool", "R1", overCapB));
+        Assert.Equal(Fingerprinter.Compute("Tool", "R1", exactCapped), fpA);
+    }
 }

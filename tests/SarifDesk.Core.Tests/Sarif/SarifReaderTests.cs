@@ -422,4 +422,71 @@ public sealed class SarifReaderTests
         Assert.Equal(expectedRuns, log.Runs.Count);
         Assert.Equal(expectedTotalResults, log.Runs.Sum(r => r.Results.Count));
     }
+
+    [Fact]
+    public void Read_ResultsAcrossRunsExceedCap_Throws()
+    {
+        var run = """{"tool":{"driver":{"name":"T"}},"results":[{"ruleId":"r"},{"ruleId":"r"}]}""";
+        var json = Utf8($$"""{"version":"2.1.0","runs":[{{run}},{{run}}]}""");
+
+        var ex = Assert.Throws<SarifParseException>(() => SarifReader.Read(json, new SarifLimits { MaxResults = 3 }));
+        Assert.Equal("too-many-results", ex.Code);
+    }
+
+    [Fact]
+    public void Read_JsonWithComments_SkipsComments()
+    {
+        const string json = """
+            {
+              /* block comment */
+              "version": "2.1.0",
+              "runs": [
+                {
+                  // line comment
+                  "tool": { "driver": { "name": "CommentTool" } },
+                  "results": [ { "ruleId": "R1", "message": { "text": "ok" } } ]
+                }
+              ]
+            }
+            """;
+
+        var log = SarifReader.Read(Utf8(json), DefaultLimits);
+        var run = Assert.Single(log.Runs);
+        Assert.Equal("CommentTool", run.ToolName);
+        Assert.Single(run.Results);
+    }
+
+    [Fact]
+    public void Read_RunMetadata_ExtractsToolVersionUriAndExecutionSuccessful()
+    {
+        var semgrep = SarifReader.Read(LoadFixture("semgrep-basic.sarif"), DefaultLimits);
+        var semgrepRun = Assert.Single(semgrep.Runs);
+        Assert.Equal("1.95.0", semgrepRun.ToolVersion);
+        Assert.Equal("https://semgrep.dev", semgrepRun.ToolUri);
+        Assert.True(semgrepRun.ExecutionSuccessful);
+
+        const string json = """
+            {
+              "version": "2.1.0",
+              "runs": [
+                {
+                  "tool": { "driver": { "name": "ToolA", "version": "2.0.1", "informationUri": "https://example.test/tool" } },
+                  "invocations": [ { "executionSuccessful": false } ]
+                },
+                {
+                  "tool": { "driver": { "name": "ToolB" } }
+                }
+              ]
+            }
+            """;
+
+        var log = SarifReader.Read(Utf8(json), DefaultLimits);
+        Assert.Equal(2, log.Runs.Count);
+        Assert.Equal("2.0.1", log.Runs[0].ToolVersion);
+        Assert.Equal("https://example.test/tool", log.Runs[0].ToolUri);
+        Assert.False(log.Runs[0].ExecutionSuccessful);
+        Assert.Null(log.Runs[1].ToolVersion);
+        Assert.Null(log.Runs[1].ToolUri);
+        Assert.Null(log.Runs[1].ExecutionSuccessful);
+    }
 }
