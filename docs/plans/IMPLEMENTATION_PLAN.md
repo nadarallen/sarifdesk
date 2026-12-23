@@ -150,7 +150,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `[Theory]` over every row of ARCHITECTURE §5.4; `Apply_EmptyRun_FixesAllActive`; `Apply_FirstRun_AllNew`; `Apply_ThreeRunDemoSequence_MatchesExpectedCounts` (mirrors the demo fixtures).
 - Acceptance: `A-NET`.
 
-### [ ] M1-06 `ApiKeyFormat`
+### [x] M1-06 `ApiKeyFormat`
 - Requirements: SEC-007, SEC-008.
 - Files: `src/SarifDesk.Core/Keys/*`, `tests/SarifDesk.Core.Tests/Keys/*`.
 - Signatures: `public static (string FullKey, string KeyId, byte[] SecretHash) Generate()`; `public static bool TryParse(string? presented, out string keyId, out byte[] secretHash)`; `public static bool Verify(byte[] storedHash, byte[] presentedHash)` (uses `CryptographicOperations.FixedTimeEquals`); `[Flags] enum KeyScope { None=0, Ingest=1, Read=2, Triage=4 }` with `Parse("ingest,read")`.
