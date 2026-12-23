@@ -3,17 +3,20 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** M2 (persistence, auth, API) on branch `t3/sarifdesk-m2`; M2-01..04 done.
-- **State:** M1 complete on branch `t3/m1-sarif-core` (pushed to origin, **not merged into main**: merging needs the user's OK). M1-01..M1-06 plus research fixes (malformed-input mapping, duplicate keys, real-tool fixtures, "requires login" fingerprints) and QA fixes. QA gate: PASS (`docs/progress/reviews/m1-qa.md`, 2026-12-23).
-- **Last verified state (2026-12-23, e060ecf):**
-  - `dotnet build -warnaserror` -> 0 warnings, 0 errors
-  - `dotnet test` -> `SarifDesk.Core.Tests` 109/109, `SarifDesk.Web.Tests` 6/6
-  - `dotnet format --verify-no-changes` -> exit 0
-  - Core coverage: line 90.4 %, branch 85.3 %
-  - gitleaks on the branch: no leaks
-  - **UNVERIFIED:** remote CI on this branch (CI runs on main/PRs).
-- **Next action:** user decides on merging M1 into main; then brief Antigravity for M2 only.
+- **Goal right now:** M2 (persistence, auth, API) on branch `t3/sarifdesk-m2`; M2 built, awaiting QA.
+- **State:** M1 (`t3/m1-sarif-core`, QA PASS) and M2-01..05 (`t3/sarifdesk-m2`, local commits, not pushed) are built. M2 awaits its QA review (`docs/progress/reviews/m2-qa.md`).
+- **Last verified state (2026-12-23, M2-05):**
+  - `dotnet build -m:1 -warnaserror` -> 0 warnings, 0 errors
+  - `dotnet test -m:1`, per project -> Core 110/110, Web 129/129 (Testcontainers `postgres:17-alpine`)
+  - `dotnet format --verify-no-changes` -> exit 0; no pending EF model changes
+  - Core coverage from Core tests: line 90.4 %, branch 85.3 %
+  - gitleaks: no leaks; `dotnet list package --vulnerable --include-transitive`: none
+  - NFR-004: 5,000 results (4.9 MB) took 3.8 to 6.5 s on the shared dev machine (test limit 15 s); the < 5 s target on a GitHub runner is **UNVERIFIED**
+  - **UNVERIFIED:** remote CI, semgrep, container build.
+- **Next action:** `qa-reviewer` runs the M2 exit gate. STOP before M3.
 - **Follow-ups:**
+  - Rate limits apply after authentication, so failed-key requests are not throttled (keys carry 256-bit secrets, but each attempt costs a database lookup).
+  - `seed-demo` (FR-012) is M4-01; the `?ruleId=` filter is the user's M4-05 and was not written.
   - M2-04 choices to confirm: all runs of one upload are stored in one transaction (all or nothing), with the per-(project, tool) locks taken in sorted order; an upload with zero runs is 400 `malformed-sarif`.
   - Contract question (architect): two SARIF runs of the same tool in one log (for example a CodeQL language matrix) are applied one after the other per §5.4, so the second marks the first one's findings `Fixed`.
   - `ci.yml` uses mutable action tags (`@v4`); semgrep flags them. Pin to SHAs and move to checkout@v7 / setup-dotnet@v6 / upload-artifact@v7 (research rec 9) as a separate CI task.
@@ -36,7 +39,7 @@ See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 s
 | T-004 | User approvals D1, D2, D4 | user | — | pending user approval | — |
 | M0 | Skeleton, host baseline, CI (M0-01..03) | implementation (Antigravity) | per plan | done | merged to main, CI green |
 | M1 | SARIF core (M1-01..06) | implementation (Antigravity) | per plan | done | t3/m1-sarif-core, QA PASS |
-| M2 | Persistence, auth, API (M2-01..05) | implementation (Claude Code; Antigravity quota exhausted) | per plan | in progress | t3/sarifdesk-m2: M2-01..04 done |
+| M2 | Persistence, auth, API (M2-01..05) | implementation (Claude Code; Antigravity quota exhausted) | per plan | review | t3/sarifdesk-m2: M2 built, awaiting QA |
 | M3 | Blazor dashboard (M3-01..04) | implementation (Antigravity) | per plan | todo | — |
 | M4 | Demo, README, LEARNING.md, final QA (M4-01..07) | implementation; M4-05 user | per plan | todo | — |
 

@@ -74,7 +74,8 @@ public static class ProjectsEndpoints
 
     private static async Task<IResult> GetAsync(string slug, SarifDeskDbContext db, CancellationToken cancellationToken)
     {
-        var project = await db.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.Slug == slug, cancellationToken);
+        var projectId = await db.FindProjectIdAsync(slug, cancellationToken);
+        var project = await db.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.Id == projectId, cancellationToken);
         if (project is null)
         {
             return Problems.NotFound("Project not found.");

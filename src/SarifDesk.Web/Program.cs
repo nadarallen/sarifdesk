@@ -1,6 +1,8 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using SarifDesk.Core.Findings;
 using SarifDesk.Data;
 using SarifDesk.Web;
 using SarifDesk.Web.Api;
@@ -33,9 +35,19 @@ builder.Services.AddValidation();
 // Bad bodies become a plain 400 that the status-code pages turn into problem details, in every environment.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
+{
+    options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+
+    // Level is lower case on the wire, as in SARIF; the other enums keep their C# names. First match wins.
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Level>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 builder.Services.AddScoped<KeyService>();
 builder.Services.AddScoped<IngestService>();
+builder.Services.AddScoped<FindingQueries>();
+builder.Services.AddScoped<DiffService>();
+builder.Services.AddScoped<TriageService>();
+builder.Services.AddOpenApi();
 builder.AddSarifDeskTelemetry();
 
 var app = builder.Build();
@@ -53,6 +65,8 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check 
 var api = app.MapGroup("/api/v1").RequireRateLimiting(RateLimiting.Api);
 api.MapProjects();
 api.MapRuns();
+api.MapFindings();
+app.MapOpenApi();
 
 await app.RunAsync();
 return 0;

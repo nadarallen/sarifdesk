@@ -191,7 +191,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Upload_SemgrepFixture_Returns201AndCounts`; `Upload_SameBytesTwice_SecondIs200Duplicate_NoNewRows`; `Upload_DemoSequence_ProducesNewFixedRegressed`; `Upload_MultiRun_CreatesTwoRuns`; `Upload_11MiB_Returns413`; `Upload_TextPlain_Returns415`; `Upload_WrongVersion_Returns422`; `Upload_DeepNesting_Returns400`; `Upload_BidiFixture_StoredWithoutControlChars`; `Upload_MarkdownFixture_NoMarkdownStored`; `Upload_TwoConcurrentSameTool_NoDuplicateFindings` (`Task.WhenAll` of two different SARIF bodies sharing results); `Upload_UnknownProject_Returns404`; `Upload_BadCommitQuery_Returns400`; `Upload_5000Results_CompletesUnder5s` (`[Trait("Category","Perf")]`, logs duration, asserts < 15 s to avoid CI flakiness; NFR-004 target recorded in the report).
 - Acceptance: `A-NET`.
 
-### [ ] M2-05 Runs, findings, triage, diff and trend endpoints; OpenAPI
+### [x] M2-05 Runs, findings, triage, diff and trend endpoints; OpenAPI
 - Requirements: FR-006..009, FR-014.
 - Files: `src/SarifDesk.Web/Api/RunsEndpoints.cs`, `src/SarifDesk.Web/Api/FindingsEndpoints.cs`, `src/SarifDesk.Web/Application/FindingQueries.cs`, `src/SarifDesk.Web/Application/DiffService.cs`, `src/SarifDesk.Web/Application/TriageService.cs`, `src/SarifDesk.Web/Program.cs` (`AddOpenApi`/`MapOpenApi`), `tests/SarifDesk.Web.Tests/Api/*`.
 - Behaviour: API_CONTRACTS §3 and §4 exactly; `q` escaped for `ILIKE`; diff of non-comparable runs → 422.

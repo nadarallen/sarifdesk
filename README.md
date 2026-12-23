@@ -35,6 +35,9 @@ curl -H "Authorization: Bearer $SARIFDESK_KEY" -H "Content-Type: application/sar
   --data-binary @report.sarif "http://localhost:8080/api/v1/projects/<slug>/runs?commit=<sha>"
 ```
 
+The API is described at `/openapi/v1.json`: projects, runs, findings, triage, run diff and trend
+under `/api/v1`.
+
 Integration tests start PostgreSQL with Testcontainers, so Docker must be running.
 
 ## Licence
