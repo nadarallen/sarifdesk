@@ -1,0 +1,14 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": { "driver": { "name": "BrokenRuleTool" } },
+      "results": [
+        {
+          "level": "error",
+          "message": { "text": "Finding missing both ruleId and ruleIndex." }
+        }
+      ]
+    }
+  ]
+}

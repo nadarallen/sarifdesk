@@ -1,0 +1,43 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "HostileXssTool",
+          "rules": [
+            {
+              "id": "XSS-001",
+              "shortDescription": {
+                "text": "Potential XSS payload",
+                "markdown": "**Bad** <script>alert(1)</script>"
+              },
+              "fullDescription": {
+                "text": "Description text",
+                "markdown": "<script>fetch('https://evil.example.test')</script>"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "XSS-001",
+          "level": "error",
+          "message": {
+            "text": "Untrusted value: <img src=x onerror=alert(1)>",
+            "markdown": "<script>alert(1)</script>"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/Views/Profile.cshtml" },
+                "region": { "startLine": 7 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

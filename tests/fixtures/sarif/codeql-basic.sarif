@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CodeQL",
+          "version": "2.20.0",
+          "informationUri": "https://codeql.github.com",
+          "rules": [
+            {
+              "id": "cs/path-injection",
+              "name": "cs/path-injection",
+              "shortDescription": {
+                "text": "Uncontrolled data used in path expression"
+              },
+              "fullDescription": {
+                "text": "Writing to paths constructed from user-controlled strings can allow overwriting arbitrary files."
+              },
+              "helpUri": "https://codeql.github.com/codeql-query-help/csharp/cs-path-injection/",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "7.8",
+                "tags": [
+                  "security",
+                  "external/cwe/cwe-022"
+                ]
+              }
+            },
+            {
+              "id": "cs/weak-crypto",
+              "name": "cs/weak-crypto",
+              "shortDescription": {
+                "text": "Use of a broken or risky cryptographic algorithm"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.9",
+                "tags": [
+                  "security",
+                  "external/cwe/cwe-327"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true
+        }
+      ],
+      "results": [
+        {
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "This path depends on a user-provided value from ExportController."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/DemoShop.Api/Export/ExportController.cs"
+                },
+                "region": {
+                  "startLine": 55,
+                  "startColumn": 21
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "cql-hash-a1b2c3d4e5f60001:1"
+          }
+        },
+        {
+          "ruleIndex": 1,
+          "message": {
+            "text": "MD5 is used for checksum generation instead of SHA-256."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/DemoShop.Api/Files/ChecksumHelper.cs"
+                },
+                "region": {
+                  "startLine": 19,
+                  "startColumn": 30
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "cql-hash-9988776655440002:1"
+          }
+        }
+      ]
+    }
+  ]
+}

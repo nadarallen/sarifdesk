@@ -1,0 +1,92 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Semgrep OSS",
+          "version": "1.95.0",
+          "rules": [
+            {
+              "id": "sg-demo-rule",
+              "shortDescription": {
+                "text": "Insecure random generator"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "sg-demo-rule",
+          "level": "warning",
+          "message": {
+            "text": "Use RandomNumberGenerator instead of System.Random for tokens."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/DemoShop.Api/Auth/TokenGen.cs"
+                },
+                "region": {
+                  "startLine": 10,
+                  "startColumn": 9
+                }
+              }
+            }
+          ],
+          "fingerprints": {
+            "matchBasedId/v1": "multi-sg-001"
+          }
+        }
+      ]
+    },
+    {
+      "tool": {
+        "driver": {
+          "name": "Trivy",
+          "version": "0.58.1",
+          "rules": [
+            {
+              "id": "DS002",
+              "shortDescription": {
+                "text": "Container runs as root user"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "DS002",
+          "message": {
+            "text": "Add USER app before ENTRYPOINT."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile"
+                },
+                "region": {
+                  "startLine": 18,
+                  "startColumn": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "trivy/misconfigId": "multi-trivy-001"
+          }
+        }
+      ]
+    }
+  ]
+}

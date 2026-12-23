@@ -106,7 +106,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 
 # M1: SARIF core (pure C#, no database)
 
-### [ ] M1-01 SARIF fixtures with provenance notes
+### [x] M1-01 SARIF fixtures with provenance notes
 - Requirements: FR-002, FR-003, FR-013, SEC-001.
 - Files: `tests/fixtures/sarif/README.md`, `tests/fixtures/sarif/*.sarif`, `tests/fixtures/sarif/hostile/*.sarif`.
 - Behaviour: hand-written, fictional SARIF (no copied tool output, no real repos or hosts):
@@ -118,7 +118,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Acceptance: `A-NET`.
 - DoD: total fixture size < 200 KiB.
 
-### [ ] M1-02 `SarifReader` with the subset model and caps
+### [x] M1-02 `SarifReader` with the subset model and caps
 - Requirements: FR-002, FR-003, SEC-001, SEC-002, SEC-005.
 - Files: `src/SarifDesk.Core/Sarif/*`, `tests/SarifDesk.Core.Tests/Sarif/*`.
 - Signatures: `public sealed record SarifLog(IReadOnlyList<SarifRun> Runs)`; `SarifRun`, `SarifRule`, `SarifResult`, `SarifLocation` records per ARCHITECTURE §5.1; `public sealed class SarifLimits { MaxDepth=64; MaxRuns=10; MaxResults=20000; MaxRulesPerRun=5000 }`; `public static class SarifReader { public static SarifLog Read(ReadOnlyMemory<byte> utf8Json, SarifLimits limits); }`; `public sealed class SarifParseException(string code, string detail) : Exception` with `Code` matching API_CONTRACTS §2 codes.
@@ -127,7 +127,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Edge cases: empty `results` array (valid, zero results); `results` missing (valid); BOM at start; numbers as strings in `security-severity` (`"7.5"` → 7.5; out of 0–10 → null).
 - Acceptance: `A-NET`.
 
-### [ ] M1-03 `Sanitizer`
+### [x] M1-03 `Sanitizer`
 - Requirements: SEC-004.
 - Files: `src/SarifDesk.Core/Text/Sanitizer.cs`, `tests/SarifDesk.Core.Tests/Text/SanitizerTests.cs`.
 - Signatures: `public static string Clean(string? input, int maxChars)`; `public static string? CleanOrNull(string? input, int maxChars)`.
@@ -135,7 +135,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Clean_AnsiEscape_Removed`, `Clean_BidiOverride_Removed`, `Clean_EmojiAtBoundary_NotSplit`, `Clean_LongInput_TruncatedWithEllipsis`, `Clean_Null_ReturnsEmpty`, `Clean_NewlinesAndTabs_Kept`.
 - Acceptance: `A-NET`.
 
-### [ ] M1-04 `Fingerprinter`
+### [x] M1-04 `Fingerprinter`
 - Requirements: FR-004.
 - Files: `src/SarifDesk.Core/Findings/Fingerprinter.cs`, `tests/SarifDesk.Core.Tests/Findings/FingerprinterTests.cs`.
 - Signature: `public static string Compute(string toolName, string ruleId, SarifResult result)`.
@@ -143,14 +143,14 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Compute_SameInputs_SameValue`; `Compute_FingerprintsKeyOrder_DoesNotMatter`; `Compute_PrefersFingerprintsOverPartial`; `Compute_Fallback_IgnoresLineNumbers`; `Compute_Fallback_BackslashAndDotSlash_Normalised`; `Compute_DifferentTool_DifferentValue`; `Compute_Format_IsV1Prefix64Hex`; `Compute_KnownVector_MatchesExpected` (hard-coded expected hex for a fixed input, so the algorithm can never drift silently).
 - Acceptance: `A-NET`.
 
-### [ ] M1-05 `Lifecycle.Apply`
+### [x] M1-05 `Lifecycle.Apply`
 - Requirements: FR-005.
 - Files: `src/SarifDesk.Core/Findings/Lifecycle.cs`, `src/SarifDesk.Core/Findings/Enums.cs`, `tests/SarifDesk.Core.Tests/Findings/LifecycleTests.cs`.
 - Signature: `public static LifecycleResult Apply(IReadOnlyDictionary<string, FindingStatus> existing, IReadOnlySet<string> current)` returning per-fingerprint new status and the counts.
 - Tests: `[Theory]` over every row of ARCHITECTURE §5.4; `Apply_EmptyRun_FixesAllActive`; `Apply_FirstRun_AllNew`; `Apply_ThreeRunDemoSequence_MatchesExpectedCounts` (mirrors the demo fixtures).
 - Acceptance: `A-NET`.
 
-### [ ] M1-06 `ApiKeyFormat`
+### [x] M1-06 `ApiKeyFormat`
 - Requirements: SEC-007, SEC-008.
 - Files: `src/SarifDesk.Core/Keys/*`, `tests/SarifDesk.Core.Tests/Keys/*`.
 - Signatures: `public static (string FullKey, string KeyId, byte[] SecretHash) Generate()`; `public static bool TryParse(string? presented, out string keyId, out byte[] secretHash)`; `public static bool Verify(byte[] storedHash, byte[] presentedHash)` (uses `CryptographicOperations.FixedTimeEquals`); `[Flags] enum KeyScope { None=0, Ingest=1, Read=2, Triage=4 }` with `Parse("ingest,read")`.

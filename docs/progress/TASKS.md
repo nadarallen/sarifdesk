@@ -3,22 +3,24 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** M1 (SARIF core) via Antigravity.
-- **State:** **M0 done, merged to main, pushed, CI green** (2026-12-17). Solution skeleton, host baseline (problem details, security headers, OpenTelemetry, TimeProvider, Kestrel config), CI workflow, MIT licence, README stub, `.env.example`, and `.dockerignore` are committed. Stopped at M0 exit gate as instructed.
-- **Last verified state:**
-  - `dotnet --version` -> `10.0.405`
-  - `dotnet build -m:2 -warnaserror` -> succeeded (0 warnings, 0 errors)
-  - `dotnet test -m:2` -> passed (`SarifDesk.Core.Tests` 1/1, `SarifDesk.Web.Tests` 6/6)
-  - `dotnet format --verify-no-changes` -> passed (exit 0)
-  - `dotnet test -m:2 --no-build --collect:"XPlat Code Coverage"` -> passed, Cobertura XML produced under `tests/*/TestResults/`
-  - `dotnet list package --vulnerable --include-transitive` -> 0 vulnerable packages across all 5 projects
-  - `curl -isS http://127.0.0.1:5088/health/live` -> HTTP 200 `Healthy` with CSP, `nosniff`, `no-referrer`, and no `Server` header
-  - **UNVERIFIED:** `.github/workflows/ci.yml` YAML parse (`PyYAML` not installed), `actionlint` (not installed), and remote CI execution (not pushed).
-- **Next action:** brief Antigravity for M1 only.
+- **Goal right now:** M1 (SARIF core) done; next is M2 (persistence, auth, API), not started.
+- **State:** M1 complete on branch `t3/m1-sarif-core` (pushed to origin, **not merged into main**: merging needs the user's OK). M1-01..M1-06 plus research fixes (malformed-input mapping, duplicate keys, real-tool fixtures, "requires login" fingerprints) and QA fixes. QA gate: PASS (`docs/progress/reviews/m1-qa.md`, 2026-12-23).
+- **Last verified state (2026-12-23, e060ecf):**
+  - `dotnet build -warnaserror` -> 0 warnings, 0 errors
+  - `dotnet test` -> `SarifDesk.Core.Tests` 109/109, `SarifDesk.Web.Tests` 6/6
+  - `dotnet format --verify-no-changes` -> exit 0
+  - Core coverage: line 90.4 %, branch 85.3 %
+  - gitleaks on the branch: no leaks
+  - **UNVERIFIED:** remote CI on this branch (CI runs on main/PRs).
+- **Next action:** user decides on merging M1 into main; then brief Antigravity for M2 only.
+- **Follow-ups:**
+  - `ci.yml` uses mutable action tags (`@v4`); semgrep flags them. Pin to SHAs and move to checkout@v7 / setup-dotnet@v6 / upload-artifact@v7 (research rec 9) as a separate CI task.
+  - Sanitizer nit: an oversized second text element after a short prefix still truncates to `x…` (crafted collisions); fix with M2-04, which must sanitise and cap every stored string.
+  - §5.3 v1 encoding lets values containing newlines collide (architect, v2).
+  - Research recs deferred: rec 7 (rule resolution by `rule.id` and prefix, needs §5.1 edit); subset limits: `tool.extensions` rules, `messageStrings`, configuration overrides are not read.
 - **Blockers:**
   1. RESOLVED: .NET 10 SDK 10.0.405 installed user-locally in ~/.dotnet (user approved D1, 2026-12-16).
-  2. User go-ahead on timing (plan D2): the critique recommends finishing the earlier projects first.
-  3. ADR 0001 is Proposed; needs the user's approval (plan D4).
+  2. ADR 0001 is Proposed; needs the user's approval (plan D4).
 
 ## HOLD (2026-12-17)
 Antigravity quota exhausted mid-M1 (five-hour 0%, resets about 4h after 2026-12-17; weekly 8%, resets 2026-12-22). Branch `t3/m1-sarif-core` holds M1-01..M1-03 commits (unverified, not merged) plus uncommitted M1-04 work. Resume: re-brief Antigravity to continue M1 from M1-04 on that branch (verify M1-01..03 first), then QA review, merge, push. M2-M4 not started.

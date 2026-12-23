@@ -1,0 +1,46 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "HostilePathTool",
+          "rules": [
+            {
+              "id": "PATH-001",
+              "shortDescription": { "text": "Suspicious path URI" }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "PATH-001",
+          "level": "warning",
+          "message": { "text": "Relative traversal path in location." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "../../etc/passwd" },
+                "region": { "startLine": 1 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "PATH-001",
+          "level": "warning",
+          "message": { "text": "File scheme URI in location." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "file:///etc/shadow" },
+                "region": { "startLine": 1 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
