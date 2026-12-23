@@ -66,6 +66,7 @@ public static class Fingerprinter
             .Where(pair => !string.IsNullOrWhiteSpace(pair.Value)
                 && !string.Equals(pair.Value, "requires login", StringComparison.Ordinal))
             .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .ThenBy(pair => pair.Value, StringComparer.Ordinal)
             .Select(pair => $"{pair.Key}={pair.Value}")
             .ToArray();
 

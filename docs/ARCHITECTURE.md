@@ -156,7 +156,7 @@ read once into a pooled buffer, SHA-256 hashed (for FR-011), then parsed; they a
 ### 5.3 Fingerprint (FR-004)
 `Fingerprint = "v1:" + hex(SHA256(UTF8(toolName + "\n" + ruleId + "\n" + source + "\n" + value)))`, lowercase hex.
 `(source, value)` is the first that exists:
-1. `fingerprints`: entries sorted by key (ordinal), joined as `key=value` with `\n` → `source="fp"`.
+1. `fingerprints`: entries sorted by cleaned key then cleaned value (ordinal), joined as `key=value` with `\n` → `source="fp"`.
 2. `partialFingerprints`: same encoding → `source="pfp"`.
 3. Fallback → `source="loc"`, value = `normalizedUri + "\n" + collapsedMessage`, where
    `normalizedUri` is the uri with `\` replaced by `/` and a leading `./` removed, and `collapsedMessage`

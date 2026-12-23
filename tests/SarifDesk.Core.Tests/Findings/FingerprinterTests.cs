@@ -51,6 +51,23 @@ public sealed partial class FingerprinterTests
     }
 
     [Fact]
+    public void Compute_KeysEqualAfterCleaning_OrderDoesNotMatter()
+    {
+        var r1 = MakeResult(fingerprints: new Dictionary<string, string>
+        {
+            ["a"] = "1",
+            ["a\u0001"] = "2"
+        });
+        var r2 = MakeResult(fingerprints: new Dictionary<string, string>
+        {
+            ["a\u0001"] = "2",
+            ["a"] = "1"
+        });
+
+        Assert.Equal(Fingerprinter.Compute("T", "r", r1), Fingerprinter.Compute("T", "r", r2));
+    }
+
+    [Fact]
     public void Compute_PrefersFingerprintsOverPartial()
     {
         var both = MakeResult(
