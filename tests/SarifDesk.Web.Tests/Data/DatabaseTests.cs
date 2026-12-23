@@ -46,7 +46,7 @@ public sealed class DatabaseTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Runs_DuplicateContentHashAndIndex_ViolatesUniqueIndex()
+    public async Task Runs_SameContentHashAndIndex_CanBeStoredAgain()
     {
         await using var db = postgres.CreateContext();
         var project = NewProject();
@@ -59,9 +59,9 @@ public sealed class DatabaseTests(PostgresFixture postgres) : IAsyncLifetime
         };
         db.AddRange(project, key, NewRun(project.Id, key.Id), NewRun(project.Id, key.Id));
 
-        var ex = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
+        await db.SaveChangesAsync(Ct);
 
-        Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(ex.InnerException).SqlState);
+        Assert.Equal(2, await db.Runs.CountAsync(Ct));
     }
 
     [Fact]

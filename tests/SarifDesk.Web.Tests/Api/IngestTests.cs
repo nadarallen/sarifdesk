@@ -452,6 +452,85 @@ public sealed class IngestTests(PostgresFixture postgres) : IAsyncLifetime
             (await db.Findings.SingleAsync(Ct)).Fingerprint);
     }
 
+    [Fact]
+    public async Task Upload_OlderBytesAfterNewerUpload_IsIngestedAndRegresses()
+    {
+        var withFinding = Sarif.Log(Sarif.Run("T", [Sarif.Result("r", "f")]));
+        await UploadRunAsync(withFinding);
+        await UploadRunAsync(Sarif.Log(Sarif.Run("T", [])));
+
+        // No clock advance: run order must not depend on it.
+        using var response = await _client.UploadAsync(Slug, withFinding, "?commit=abcdef0");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var run = (await response.ReadNodeAsync())["runs"]![0]!;
+        AssertCounts(run, total: 1, added: 0, @fixed: 0, regressed: 1);
+        await using var db = postgres.CreateContext();
+        Assert.Equal(FindingStatus.Regressed, (await db.Findings.SingleAsync(Ct)).Status);
+        Assert.Equal(3, await db.Runs.CountAsync(Ct));
+
+        using var again = await _client.UploadAsync(Slug, withFinding);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal((string?)run["id"], (string?)(await again.ReadNodeAsync())["runs"]![0]!["id"]);
+    }
+
+    [Fact]
+    public async Task Upload_SameBytesWithoutClockAdvance_OrderStillHolds()
+    {
+        var a = Sarif.Log(Sarif.Run("T", [Sarif.Result("r", "a")]));
+        var b = Sarif.Log(Sarif.Run("T", [Sarif.Result("r", "b")]));
+        foreach (var body in new[] { a, b, a, b })
+        {
+            using var response = await _client.UploadAsync(Slug, body);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Upload_FailedScan_MarksNothingFixed()
+    {
+        await UploadRunAsync(Sarif.Log(Sarif.Run("T", [Sarif.Result("r", "kept"), Sarif.Result("r", "absent")])));
+        var failed = Sarif.Log(new
+        {
+            tool = new { driver = new { name = "T" } },
+            invocations = new[] { new { executionSuccessful = false } },
+            results = new[] { Sarif.Result("r", "kept", "seen"), Sarif.Result("r", "extra") },
+        });
+
+        var run = await UploadRunAsync(failed);
+
+        Assert.False((bool)run["executionSuccessful"]!);
+        AssertCounts(run, total: 2, added: 1, @fixed: 0, regressed: 0);
+        await using var db = postgres.CreateContext();
+        var findings = await db.Findings.OrderBy(f => f.FirstSeenAt).ToListAsync(Ct);
+        Assert.Equal(3, findings.Count);
+        Assert.DoesNotContain(findings, f => f.Status == FindingStatus.Fixed || f.FixedInRunId is not null);
+        Assert.Equal("seen", findings.Single(f => f.Status == FindingStatus.Open).LatestMessage);
+    }
+
+    [Fact]
+    public async Task Upload_SameToolTwiceInOneLog_MergesIntoOneRun()
+    {
+        var bytes = Sarif.Log(
+            Sarif.Run("CodeQL", [Sarif.Result("r", "csharp"), Sarif.Result("r", "shared")]),
+            Sarif.Run("Other", [Sarif.Result("r", "x")]),
+            Sarif.Run("CodeQL", [Sarif.Result("r", "python"), Sarif.Result("r", "shared")]));
+
+        using var response = await _client.UploadAsync(Slug, bytes);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var runs = (await response.ReadNodeAsync())["runs"]!.AsArray();
+        Assert.Equal(["CodeQL", "Other"], runs.Select(r => (string)r!["toolName"]!));
+        Assert.Equal([0, 1], runs.Select(r => (int)r!["runIndex"]!));
+        AssertCounts(runs[0]!, total: 3, added: 3, @fixed: 0, regressed: 0);
+        Assert.Equal(1, (int)runs[0]!["counts"]!["duplicates"]!);
+        await using var db = postgres.CreateContext();
+        Assert.Equal(4, await db.Findings.CountAsync(f => f.Status == FindingStatus.New, Ct));
+
+        using var repeat = await _client.UploadAsync(Slug, bytes);
+        Assert.Equal(HttpStatusCode.OK, repeat.StatusCode);
+    }
+
     private static void AssertCounts(JsonNode run, int total, int added, int @fixed, int regressed)
     {
         var counts = run["counts"]!;

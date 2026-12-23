@@ -14,7 +14,7 @@ namespace SarifDesk.Web.Application;
 /// <summary>Who is uploading what, and where it goes.</summary>
 public sealed record IngestRequest(Guid ProjectId, ReadOnlyMemory<byte> Body, string? Commit, string? Branch, Guid KeyId);
 
-/// <summary>The stored runs; <see cref="Duplicate"/> means they already existed (FR-011).</summary>
+/// <summary>The stored runs, one per tool; <see cref="Duplicate"/> means they already existed (FR-011).</summary>
 public sealed record IngestOutcome(bool Duplicate, IReadOnlyList<Run> Runs);
 
 /// <summary>
@@ -40,12 +40,6 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
         var started = Stopwatch.GetTimestamp();
         var hash = Convert.ToHexStringLower(SHA256.HashData(request.Body.Span));
 
-        var existing = await LoadRunsAsync(request.ProjectId, hash, cancellationToken);
-        if (existing.Count > 0)
-        {
-            return new IngestOutcome(true, existing);
-        }
-
         var parsed = Parse(request.Body);
 
         using var activity = Telemetry.ActivitySource.StartActivity("sarif.ingest");
@@ -62,28 +56,32 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
                 $"SELECT pg_advisory_xact_lock(hashtextextended({lockName}, 0))", cancellationToken);
         }
 
-        // An identical upload may have committed while we waited for the lock.
-        existing = await LoadRunsAsync(request.ProjectId, hash, cancellationToken);
-        if (existing.Count > 0)
+        // Read under the lock, so a concurrent identical upload is seen once it has committed.
+        var latest = await LoadLatestRunsAsync(request.ProjectId, parsed, cancellationToken);
+        if (latest.Count == parsed.Count && latest.All(run => run.ContentSha256 == hash))
         {
-            return new IngestOutcome(true, existing);
+            return new IngestOutcome(true, latest.OrderBy(run => run.RunIndex).ToList());
         }
 
-        // Read the clock under the lock so run order matches the order the lifecycle was applied in.
+        // Read the clock under the lock so run order matches the order the lifecycle was applied in,
+        // and keep it strictly increasing per tool: "latest upload" must never be a tie.
         // PostgreSQL keeps microseconds; truncating makes the response match later reads.
         var now = time.GetUtcNow();
         now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
+        foreach (var run in latest.Where(run => run.CreatedAt >= now))
+        {
+            now = run.CreatedAt.AddTicks(TimeSpan.TicksPerMicrosecond);
+        }
 
         var runs = new List<Run>(parsed.Count);
         var outcomes = new List<LifecycleResult>(parsed.Count);
-        for (var index = 0; index < parsed.Count; index++)
+        foreach (var source in parsed)
         {
-            var source = parsed[index];
             var run = new Run
             {
                 Id = Guid.CreateVersion7(now),
                 ProjectId = request.ProjectId,
-                RunIndex = index,
+                RunIndex = source.RunIndex,
                 ToolName = source.ToolName,
                 ToolVersion = source.ToolVersion,
                 ToolUri = source.ToolUri,
@@ -105,11 +103,25 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
         return new IngestOutcome(false, runs);
     }
 
-    private Task<List<Run>> LoadRunsAsync(Guid projectId, string hash, CancellationToken cancellationToken) =>
-        db.Runs.AsNoTracking()
-            .Where(r => r.ProjectId == projectId && r.ContentSha256 == hash)
-            .OrderBy(r => r.RunIndex)
-            .ToListAsync(cancellationToken);
+    // The newest run of each uploaded tool; tools never seen before are simply missing.
+    private async Task<List<Run>> LoadLatestRunsAsync(
+        Guid projectId, List<CleanRun> uploaded, CancellationToken cancellationToken)
+    {
+        var latest = new List<Run>(uploaded.Count);
+        foreach (var tool in uploaded.Select(run => run.ToolName))
+        {
+            var run = await db.Runs.AsNoTracking()
+                .Where(r => r.ProjectId == projectId && r.ToolName == tool)
+                .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (run is not null)
+            {
+                latest.Add(run);
+            }
+        }
+
+        return latest;
+    }
 
     private async Task<LifecycleResult> ApplyAsync(Run run, IReadOnlyList<CleanResult> results, CancellationToken cancellationToken)
     {
@@ -118,7 +130,9 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
             .ToDictionaryAsync(f => f.Fingerprint, StringComparer.Ordinal, cancellationToken);
         var current = results.Select(r => r.Fingerprint).ToHashSet(StringComparer.Ordinal);
         var lifecycle = Lifecycle.Apply(
-            findings.ToDictionary(f => f.Key, f => f.Value.Status, StringComparer.Ordinal), current);
+            findings.ToDictionary(f => f.Key, f => f.Value.Status, StringComparer.Ordinal),
+            current,
+            closeAbsent: run.ExecutionSuccessful != false);
 
         run.TotalCount = current.Count;
         run.NewCount = lifecycle.NewCount;
@@ -198,14 +212,35 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
             throw new SarifParseException("malformed-sarif", "SARIF log contains no runs.");
         }
 
-        return log.Runs.Select(Clean).ToList();
+        return MergeByTool(log.Runs.Select(Clean).ToList());
     }
+
+    // One log can hold several runs of one tool (CodeQL writes one per language). Applied one after the
+    // other, each would mark the others' findings Fixed, so they become a single result set.
+    private static List<CleanRun> MergeByTool(List<CleanRun> runs) => runs
+        .GroupBy(run => run.ToolName, StringComparer.Ordinal)
+        .Select(group =>
+        {
+            var parts = group.ToList();
+            var results = parts.SelectMany(p => p.Results).DistinctBy(r => r.Fingerprint, StringComparer.Ordinal).ToList();
+            bool? successful = parts.Any(p => p.ExecutionSuccessful == false) ? false
+                : parts.All(p => p.ExecutionSuccessful == true) ? true
+                : null;
+            return parts[0] with
+            {
+                ExecutionSuccessful = successful,
+                SkippedCount = parts.Sum(p => p.SkippedCount),
+                DuplicateCount = parts.Sum(p => p.DuplicateCount) + parts.Sum(p => p.Results.Count) - results.Count,
+                Results = results,
+            };
+        })
+        .ToList();
 
     // Every string that reaches the database passes through here (SEC-004, ARCHITECTURE §5.2).
     // Sanitising costs as much as the input is long, so a value shared by many results (the tool name,
     // anything belonging to a rule) is cleaned once, never once per result: otherwise a small upload with
     // one huge string and thousands of results would take hours.
-    private static CleanRun Clean(SarifRun run)
+    private static CleanRun Clean(SarifRun run, int runIndex)
     {
         var toolName = Sanitizer.Clean(run.ToolName, MaxIdChars);
         var rules = new Dictionary<string, SarifRule>(StringComparer.Ordinal);
@@ -260,6 +295,7 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
         }
 
         return new CleanRun(
+            runIndex,
             toolName,
             Sanitizer.CleanOrNull(run.ToolVersion, MaxIdChars),
             Sanitizer.CleanOrNull(run.ToolUri, MaxUriChars),
@@ -294,6 +330,7 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
     private sealed record CleanRule(string? Title, string? HelpUri, decimal? SecuritySeverity, List<string> Tags);
 
     private sealed record CleanRun(
+        int RunIndex,
         string ToolName,
         string? ToolVersion,
         string? ToolUri,

@@ -25,7 +25,8 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(r => r.Branch).HasMaxLength(255);
         builder.HasOne(r => r.Project).WithMany().HasForeignKey(r => r.ProjectId);
         builder.HasOne<ApiKey>().WithMany().HasForeignKey(r => r.UploadedByKeyId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(r => new { r.ProjectId, r.ContentSha256, r.RunIndex }).IsUnique();
+        // Not unique: the same bytes are stored again when a newer upload came in between (FR-011).
+        builder.HasIndex(r => new { r.ProjectId, r.ContentSha256, r.RunIndex });
         builder.HasIndex(r => new { r.ProjectId, r.ToolName, r.CreatedAt }).IsDescending(false, false, true);
     }
 }

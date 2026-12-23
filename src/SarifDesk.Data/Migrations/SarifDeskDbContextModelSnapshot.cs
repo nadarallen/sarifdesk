@@ -336,8 +336,7 @@ namespace SarifDesk.Data.Migrations
 
                     b.HasIndex("UploadedByKeyId");
 
-                    b.HasIndex("ProjectId", "ContentSha256", "RunIndex")
-                        .IsUnique();
+                    b.HasIndex("ProjectId", "ContentSha256", "RunIndex");
 
                     b.HasIndex("ProjectId", "ToolName", "CreatedAt")
                         .IsDescending(false, false, true);
