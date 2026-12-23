@@ -86,22 +86,23 @@ public static class Sanitizer
             var element = enumerator.GetTextElement();
             if (sb.Length + element.Length > budget)
             {
+                // An element larger than the whole budget can never fit, so keep as much of it as there
+                // is room for; otherwise crafted values that differ only there would look identical.
+                if (element.Length > budget)
+                {
+                    var take = budget - sb.Length;
+                    if (take > 0 && char.IsHighSurrogate(element[take - 1]))
+                    {
+                        take--;
+                    }
+
+                    sb.Append(element, 0, take);
+                }
+
                 break;
             }
 
             sb.Append(element);
-        }
-
-        // If the first text element alone exceeded the budget, fall back to UTF-16 code-unit truncation without splitting a surrogate pair.
-        if (sb.Length == 0)
-        {
-            var take = Math.Min(budget, cleaned.Length);
-            if (take > 0 && char.IsHighSurrogate(cleaned[take - 1]))
-            {
-                take--;
-            }
-
-            sb.Append(cleaned, 0, take);
         }
 
         sb.Append(Ellipsis);

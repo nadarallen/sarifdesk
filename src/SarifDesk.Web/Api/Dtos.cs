@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SarifDesk.Data.Entities;
 
 namespace SarifDesk.Web.Api;
 
@@ -27,3 +28,42 @@ public sealed record ProjectSummary(
 
 /// <summary>The pagination envelope of every list route.</summary>
 public sealed record Page<T>(IReadOnlyList<T> Items, [property: System.Text.Json.Serialization.JsonPropertyName("page")] int Number, int PageSize, int Total);
+
+/// <summary>Lifecycle counts of one run.</summary>
+public sealed record RunCounts(int Total, int New, int Fixed, int Regressed, int Skipped, int Duplicates);
+
+/// <summary>One stored SARIF run.</summary>
+public sealed record RunDto(
+    Guid Id,
+    string ProjectSlug,
+    int RunIndex,
+    string ToolName,
+    string? ToolVersion,
+    string? ToolUri,
+    string? Commit,
+    string? Branch,
+    bool? ExecutionSuccessful,
+    DateTime CreatedAt,
+    RunCounts Counts)
+{
+    /// <summary>Maps the stored row to the wire shape.</summary>
+    public static RunDto From(Run run, string projectSlug)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        return new RunDto(
+            run.Id,
+            projectSlug,
+            run.RunIndex,
+            run.ToolName,
+            run.ToolVersion,
+            run.ToolUri,
+            run.CommitSha,
+            run.Branch,
+            run.ExecutionSuccessful,
+            run.CreatedAt.UtcDateTime,
+            new RunCounts(run.TotalCount, run.NewCount, run.FixedCount, run.RegressedCount, run.SkippedCount, run.DuplicateCount));
+    }
+}
+
+/// <summary>Response of an upload: one <see cref="RunDto"/> per SARIF run, in file order.</summary>
+public sealed record IngestResult(bool Duplicate, IReadOnlyList<RunDto> Runs);

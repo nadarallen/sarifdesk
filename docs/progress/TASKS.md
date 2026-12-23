@@ -3,7 +3,7 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** M2 (persistence, auth, API) on branch `t3/sarifdesk-m2`; M2-01..03 done.
+- **Goal right now:** M2 (persistence, auth, API) on branch `t3/sarifdesk-m2`; M2-01..04 done.
 - **State:** M1 complete on branch `t3/m1-sarif-core` (pushed to origin, **not merged into main**: merging needs the user's OK). M1-01..M1-06 plus research fixes (malformed-input mapping, duplicate keys, real-tool fixtures, "requires login" fingerprints) and QA fixes. QA gate: PASS (`docs/progress/reviews/m1-qa.md`, 2026-12-23).
 - **Last verified state (2026-12-23, e060ecf):**
   - `dotnet build -warnaserror` -> 0 warnings, 0 errors
@@ -14,8 +14,9 @@ _Owner: coordinator. Read this first in every session. Detail goes in linked fil
   - **UNVERIFIED:** remote CI on this branch (CI runs on main/PRs).
 - **Next action:** user decides on merging M1 into main; then brief Antigravity for M2 only.
 - **Follow-ups:**
+  - M2-04 choices to confirm: all runs of one upload are stored in one transaction (all or nothing), with the per-(project, tool) locks taken in sorted order; an upload with zero runs is 400 `malformed-sarif`.
+  - Contract question (architect): two SARIF runs of the same tool in one log (for example a CodeQL language matrix) are applied one after the other per §5.4, so the second marks the first one's findings `Fixed`.
   - `ci.yml` uses mutable action tags (`@v4`); semgrep flags them. Pin to SHAs and move to checkout@v7 / setup-dotnet@v6 / upload-artifact@v7 (research rec 9) as a separate CI task.
-  - Sanitizer nit: an oversized second text element after a short prefix still truncates to `x…` (crafted collisions); fix with M2-04, which must sanitise and cap every stored string.
   - §5.3 v1 encoding lets values containing newlines collide (architect, v2).
   - Research recs deferred: rec 7 (rule resolution by `rule.id` and prefix, needs §5.1 edit); subset limits: `tool.extensions` rules, `messageStrings`, configuration overrides are not read.
 - **Blockers:**
@@ -35,7 +36,7 @@ See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 s
 | T-004 | User approvals D1, D2, D4 | user | — | pending user approval | — |
 | M0 | Skeleton, host baseline, CI (M0-01..03) | implementation (Antigravity) | per plan | done | merged to main, CI green |
 | M1 | SARIF core (M1-01..06) | implementation (Antigravity) | per plan | done | t3/m1-sarif-core, QA PASS |
-| M2 | Persistence, auth, API (M2-01..05) | implementation (Claude Code; Antigravity quota exhausted) | per plan | in progress | t3/sarifdesk-m2: M2-01..03 done |
+| M2 | Persistence, auth, API (M2-01..05) | implementation (Claude Code; Antigravity quota exhausted) | per plan | in progress | t3/sarifdesk-m2: M2-01..04 done |
 | M3 | Blazor dashboard (M3-01..04) | implementation (Antigravity) | per plan | todo | — |
 | M4 | Demo, README, LEARNING.md, final QA (M4-01..07) | implementation; M4-05 user | per plan | todo | — |
 

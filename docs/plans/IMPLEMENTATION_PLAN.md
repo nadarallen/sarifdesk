@@ -184,7 +184,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Create_Valid_Returns201WithLocation`; `Create_DuplicateSlug_Returns409`; `Create_BadSlug_Returns400WithErrors` (theory: `A`, `-x`, 64 chars, `a_b`); `List_OrderedBySlug_Paginated`; `Get_Unknown_Returns404`; `Api_121stRequestInWindow_Returns429WithRetryAfter` (limits lowered via config in the test).
 - Acceptance: `A-NET`.
 
-### [ ] M2-04 SARIF ingest endpoint and `IngestService`
+### [x] M2-04 SARIF ingest endpoint and `IngestService`
 - Requirements: FR-002..006, FR-011, SEC-001, SEC-002, SEC-004, NFR-004.
 - Files: `src/SarifDesk.Web/Api/RunsEndpoints.cs`, `src/SarifDesk.Web/Application/IngestService.cs`, `tests/SarifDesk.Web.Tests/Api/IngestTests.cs`.
 - Behaviour: ARCHITECTURE §5 end to end: size cap (413), content type (415), read body, SHA-256, duplicate check (200 + `duplicate: true`), `SarifReader.Read` (map `SarifParseException.Code` to the problem), sanitise every string with the §5.2 caps, then per run: advisory lock, load existing findings for (project, tool), `Lifecycle.Apply`, upsert findings, insert occurrences, set run counts, commit. Metrics and span from ARCHITECTURE §8.

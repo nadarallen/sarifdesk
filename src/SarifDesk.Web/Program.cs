@@ -35,6 +35,7 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
 builder.Services.AddScoped<KeyService>();
+builder.Services.AddScoped<IngestService>();
 builder.AddSarifDeskTelemetry();
 
 var app = builder.Build();
@@ -51,6 +52,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check 
 
 var api = app.MapGroup("/api/v1").RequireRateLimiting(RateLimiting.Api);
 api.MapProjects();
+api.MapRuns();
 
 await app.RunAsync();
 return 0;

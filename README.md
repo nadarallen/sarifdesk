@@ -28,6 +28,13 @@ dotnet run --project src/SarifDesk.Web
 API rate limits are per key and per minute: `SarifDesk__RateLimits__ApiPerMinute` (default 120) and
 `SarifDesk__RateLimits__IngestPerMinute` (default 10).
 
+Upload a scan (key with the `ingest` scope; limit `SarifDesk__MaxUploadBytes`, default 10 MiB):
+
+```bash
+curl -H "Authorization: Bearer $SARIFDESK_KEY" -H "Content-Type: application/sarif+json" \
+  --data-binary @report.sarif "http://localhost:8080/api/v1/projects/<slug>/runs?commit=<sha>"
+```
+
 Integration tests start PostgreSQL with Testcontainers, so Docker must be running.
 
 ## Licence

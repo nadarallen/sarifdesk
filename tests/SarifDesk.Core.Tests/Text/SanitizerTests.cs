@@ -91,4 +91,13 @@ public sealed class SanitizerTests
         // Surrogate pair (length 2) followed by more text with maxChars=2 (budget 1) backs off to ellipsis only rather than splitting.
         Assert.Equal("\u2026", Sanitizer.Clean("😀x", 2));
     }
+
+    [Fact]
+    public void Clean_OversizedSecondElement_FillsTheBudget()
+    {
+        var cleaned = Sanitizer.Clean("xa" + new string('\u0301', 2000), 10);
+
+        Assert.Equal(10, cleaned.Length);
+        Assert.StartsWith("xa\u0301", cleaned, StringComparison.Ordinal);
+    }
 }
