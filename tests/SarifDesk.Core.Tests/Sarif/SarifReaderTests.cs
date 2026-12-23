@@ -376,6 +376,7 @@ public sealed class SarifReaderTests
 
     [Theory]
     [InlineData("semgrep-basic.sarif", 1, 2)]
+    [InlineData("semgrep-logged-out.sarif", 1, 2)]
     [InlineData("trivy-basic.sarif", 1, 2)]
     [InlineData("codeql-basic.sarif", 1, 2)]
     [InlineData("websec-audit-basic.sarif", 1, 2)]

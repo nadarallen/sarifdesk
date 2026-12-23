@@ -74,10 +74,7 @@
                 }
               }
             }
-          ],
-          "partialFingerprints": {
-            "trivy/pkgId": "Example.HttpClient@2.1.0:CVE-2025-0001"
-          }
+          ]
         },
         {
           "ruleId": "DS002",
@@ -97,10 +94,7 @@
                 }
               }
             }
-          ],
-          "partialFingerprints": {
-            "trivy/misconfigId": "Dockerfile:DS002"
-          }
+          ]
         }
       ]
     }

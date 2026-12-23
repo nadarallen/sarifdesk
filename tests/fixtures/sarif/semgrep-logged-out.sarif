@@ -1,0 +1,88 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Semgrep OSS",
+          "version": "1.100.0",
+          "informationUri": "https://semgrep.dev",
+          "rules": [
+            {
+              "id": "csharp.lang.security.sqli-string-format",
+              "name": "SqlInjectionStringFormat",
+              "shortDescription": {
+                "text": "SQL query constructed with string interpolation"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.8",
+                "tags": [
+                  "security",
+                  "sql-injection",
+                  "cwe-89"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "csharp.lang.security.sqli-string-format",
+          "level": "error",
+          "message": {
+            "text": "Untrusted order filter string concatenated into SQL command."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/DemoShop.Api/Orders/OrderRepository.cs"
+                },
+                "region": {
+                  "startLine": 42,
+                  "startColumn": 17
+                }
+              }
+            }
+          ],
+          "fingerprints": {
+            "matchBasedId/v1": "requires login"
+          }
+        },
+        {
+          "ruleId": "csharp.lang.security.sqli-string-format",
+          "level": "error",
+          "message": {
+            "text": "Untrusted customer filter string concatenated into SQL command."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/DemoShop.Api/Customers/CustomerRepository.cs"
+                },
+                "region": {
+                  "startLine": 19,
+                  "startColumn": 17
+                }
+              }
+            }
+          ],
+          "fingerprints": {
+            "matchBasedId/v1": "requires login"
+          }
+        }
+      ]
+    }
+  ]
+}

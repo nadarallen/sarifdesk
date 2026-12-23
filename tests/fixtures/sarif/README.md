@@ -7,7 +7,8 @@ No real scan output, real repositories, real hosts, or personal data are include
 | File | What it exercises |
 |---|---|
 | `semgrep-basic.sarif` | `fingerprints` (`matchBasedId/v1`), rule `properties["security-severity"]`, `tags`, default level fallback |
-| `trivy-basic.sarif` | `partialFingerprints`, `security-severity`, vulnerability + misconfiguration rules |
+| `semgrep-logged-out.sarif` | Logged-out Semgrep `fingerprints["matchBasedId/v1"] = "requires login"` across two files (triggers fallback) |
+| `trivy-basic.sarif` | Real Trivy shape (no `partialFingerprints`, exercises fallback), `security-severity`, vulnerability + misconfiguration rules |
 | `codeql-basic.sarif` | `partialFingerprints.primaryLocationLineHash`, `ruleIndex` resolution without `ruleId` |
 | `websec-audit-basic.sarif` | `logicalLocations[0].name` URL (`https://demo.example.test/`), `primaryLocationLineHash`, `security-severity` |
 | `no-fingerprints.sarif` | Fallback fingerprinting (`./` normalization), minimal rule/result shape |
