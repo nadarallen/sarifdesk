@@ -270,6 +270,15 @@ public sealed class SarifReaderTests
     }
 
     [Fact]
+    public void Read_DuplicateVersionProperty_ThrowsMalformed()
+    {
+        const string json = """{"version":"9","version":"2.1.0","runs":[]}""";
+
+        var ex = Assert.Throws<SarifParseException>(() => SarifReader.Read(Utf8(json), DefaultLimits));
+        Assert.Equal("malformed-sarif", ex.Code);
+    }
+
+    [Fact]
     public void Read_LoneSurrogateInValue_ThrowsMalformed()
     {
         const string json = """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Test"}},"results":[{"ruleId":"R1","message":{"text":"\ud800"}}]}]}""";

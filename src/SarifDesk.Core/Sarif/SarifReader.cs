@@ -29,7 +29,8 @@ public static class SarifReader
             {
                 MaxDepth = limits.MaxDepth,
                 CommentHandling = JsonCommentHandling.Skip,
-                AllowTrailingCommas = false
+                AllowTrailingCommas = false,
+                AllowDuplicateProperties = false
             };
             using var doc = JsonDocument.Parse(utf8Json, options);
 
