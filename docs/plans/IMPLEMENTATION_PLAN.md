@@ -163,7 +163,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 
 # M2: Persistence, auth and API
 
-### [ ] M2-01 DbContext, entities, initial migration, test database fixture
+### [x] M2-01 DbContext, entities, initial migration, test database fixture
 - Requirements: FR-001, FR-006, NFR-006.
 - Files: `src/SarifDesk.Data/**`, `src/SarifDesk.Web/Program.cs` (DbContext registration, readiness check), `tests/SarifDesk.Web.Tests/Infrastructure/PostgresFixture.cs`, `tests/SarifDesk.Web.Tests/Infrastructure/SarifDeskFactory.cs`, `tests/SarifDesk.Web.Tests/Data/*`.
 - Behaviour: entities and configurations exactly per ARCHITECTURE §6 (snake_case names via explicit `ToTable`/`HasColumnName` or a naming convention written in the context; no extra package). Migration `0001_Initial`. `/health/ready` uses `AddDbContextCheck`. Test fixture: one `PostgreSqlContainer` (`postgres:17-alpine`) per collection, migrations applied once, `ResetAsync()` truncates all tables.
