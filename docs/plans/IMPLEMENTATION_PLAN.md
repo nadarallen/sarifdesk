@@ -170,7 +170,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Migrations_ApplyToEmptyDatabase_Succeed`; `Findings_DuplicateFingerprintSameTool_ViolatesUniqueIndex`; `Runs_DuplicateContentHashAndIndex_ViolatesUniqueIndex`; `Ready_DatabaseUp_Returns200`; `Ready_DatabaseDown_Returns503` (stop the container or bad connection string).
 - Acceptance: `A-MIG`.
 
-### [ ] M2-02 API-key authentication, scopes and admin CLI
+### [x] M2-02 API-key authentication, scopes and admin CLI
 - Requirements: FR-012, SEC-007, SEC-008, SEC-012, SEC-013.
 - Files: `src/SarifDesk.Web/Auth/*`, `src/SarifDesk.Web/Application/KeyService.cs`, `src/SarifDesk.Web/Cli/AdminCommands.cs`, `src/SarifDesk.Web/Program.cs`, `tests/SarifDesk.Web.Tests/Auth/*`, `tests/SarifDesk.Web.Tests/Cli/*`.
 - Behaviour: ARCHITECTURE §7 `ApiKey` scheme and policies; `Program.Main` dispatches `migrate`, `keys create|list|revoke` before building the web app (exit codes per API_CONTRACTS §5). 401 body identical for missing/malformed/unknown/revoked. `last_used_at` throttled to once a minute.
