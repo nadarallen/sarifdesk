@@ -65,7 +65,7 @@ public static class Sanitizer
         }
 
         // Unicode bidirectional formatting characters (Trojan Source).
-        return ch is '\u200E' or '\u200F'
+        return ch is '\u061C' or '\u200E' or '\u200F'
             || (ch >= '\u202A' && ch <= '\u202E')
             || (ch >= '\u2066' && ch <= '\u2069');
     }
@@ -90,6 +90,18 @@ public static class Sanitizer
             }
 
             sb.Append(element);
+        }
+
+        // If the first text element alone exceeded the budget, fall back to UTF-16 code-unit truncation without splitting a surrogate pair.
+        if (sb.Length == 0)
+        {
+            var take = Math.Min(budget, cleaned.Length);
+            if (take > 0 && char.IsHighSurrogate(cleaned[take - 1]))
+            {
+                take--;
+            }
+
+            sb.Append(cleaned, 0, take);
         }
 
         sb.Append(Ellipsis);

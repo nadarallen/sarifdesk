@@ -19,9 +19,9 @@ public sealed class SanitizerTests
     [Fact]
     public void Clean_BidiOverride_Removed()
     {
-        var cleaned = Sanitizer.Clean("a\u202eb\u202cc\u2066d\u2069e\u200ef\u200fg", 100);
+        var cleaned = Sanitizer.Clean("a\u202eb\u202cc\u2066d\u2069e\u200ef\u200fg\u061Ch", 100);
 
-        Assert.Equal("abcdefg", cleaned);
+        Assert.Equal("abcdefgh", cleaned);
     }
 
     [Fact]
@@ -66,5 +66,29 @@ public sealed class SanitizerTests
         Assert.Equal(string.Empty, Sanitizer.Clean("abc", 0));
         Assert.Equal("\u2026", Sanitizer.Clean("abc", 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => Sanitizer.Clean("abc", -1));
+    }
+
+    [Fact]
+    public void Clean_OversizedFirstElement_KeepsContent()
+    {
+        var first = Sanitizer.Clean("a" + new string('\u0301', 2000), 10);
+        var second = Sanitizer.Clean("b" + new string('\u0301', 2000), 10);
+
+        Assert.True(first.Length > 1);
+        Assert.Equal(10, first.Length);
+        Assert.EndsWith("\u2026", first, StringComparison.Ordinal);
+        Assert.NotEqual(first, second);
+    }
+
+    [Fact]
+    public void Clean_OversizedFirstElementWithSurrogatePair_DoesNotSplitSurrogate()
+    {
+        // Family emoji is a single text element of length 8; maxChars=5 (budget 4) lands inside the second surrogate pair.
+        var family = Sanitizer.Clean("👨\u200D👩\u200D👧", 5);
+        Assert.Equal("👨\u200D\u2026", family);
+        Assert.False(char.IsHighSurrogate(family[^2]));
+
+        // Surrogate pair (length 2) followed by more text with maxChars=2 (budget 1) backs off to ellipsis only rather than splitting.
+        Assert.Equal("\u2026", Sanitizer.Clean("😀x", 2));
     }
 }
