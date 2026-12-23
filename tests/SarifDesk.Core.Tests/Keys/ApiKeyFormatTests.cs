@@ -88,6 +88,12 @@ public sealed partial class ApiKeyFormatTests
     }
 
     [Fact]
+    public void Verify_EmptyHashes_False()
+    {
+        Assert.False(ApiKeyFormat.Verify([], []));
+    }
+
+    [Fact]
     public void Verify_MatchingAndMismatchedHashes_ReturnExpected()
     {
         var (_, _, hash1) = ApiKeyFormat.Generate();

@@ -79,6 +79,7 @@ public static class ApiKeyFormat
         ArgumentNullException.ThrowIfNull(storedHash);
         ArgumentNullException.ThrowIfNull(presentedHash);
 
-        return CryptographicOperations.FixedTimeEquals(storedHash, presentedHash);
+        return storedHash.Length == SecretByteCount
+            && CryptographicOperations.FixedTimeEquals(storedHash, presentedHash);
     }
 }
