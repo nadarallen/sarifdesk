@@ -531,6 +531,22 @@ public sealed class IngestTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, repeat.StatusCode);
     }
 
+    [Fact]
+    public async Task Upload_SameBytesAfterOneToolMovedOn_IsIngestedAgain()
+    {
+        var both = Sarif.Log(Sarif.Run("A", [Sarif.Result("r", "a1")]), Sarif.Run("B", [Sarif.Result("r", "b1")]));
+        await UploadRunAsync(both);
+        await UploadRunAsync(Sarif.Log(Sarif.Run("B", [Sarif.Result("r", "b2")])));
+
+        // A's latest run still has these bytes; B's does not, so this is not a duplicate.
+        using var response = await _client.UploadAsync(Slug, both);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.False((bool)(await response.ReadNodeAsync())["duplicate"]!);
+        await using var db = postgres.CreateContext();
+        Assert.Equal(FindingStatus.Regressed, (await db.Findings.SingleAsync(f => f.ToolName == "B" && f.LatestMessage == "m" && f.FixedInRunId == null, Ct)).Status);
+    }
+
     private static void AssertCounts(JsonNode run, int total, int added, int @fixed, int regressed)
     {
         var counts = run["counts"]!;
