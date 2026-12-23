@@ -3,7 +3,7 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** M2 (persistence, auth, API) on branch `t3/sarifdesk-m2`; M2-01..02 done.
+- **Goal right now:** M2 (persistence, auth, API) on branch `t3/sarifdesk-m2`; M2-01..03 done.
 - **State:** M1 complete on branch `t3/m1-sarif-core` (pushed to origin, **not merged into main**: merging needs the user's OK). M1-01..M1-06 plus research fixes (malformed-input mapping, duplicate keys, real-tool fixtures, "requires login" fingerprints) and QA fixes. QA gate: PASS (`docs/progress/reviews/m1-qa.md`, 2026-12-23).
 - **Last verified state (2026-12-23, e060ecf):**
   - `dotnet build -warnaserror` -> 0 warnings, 0 errors
@@ -21,7 +21,7 @@ _Owner: coordinator. Read this first in every session. Detail goes in linked fil
 - **Blockers:**
   1. RESOLVED: .NET 10 SDK 10.0.405 installed user-locally in ~/.dotnet (user approved D1, 2026-12-16).
   2. ADR 0001 is Proposed; needs the user's approval (plan D4).
-  3. Dev machine (2026-12-23): Docker cannot create bridge networks (running kernel 7.3.8 has no `veth` module; 7.3.9 is installed, a reboot is needed), so Testcontainers cannot start locally. Integration tests were run against a throwaway `postgres:17-alpine` on host networking from a scratch copy of the tree with only `PostgresFixture` changed. The Testcontainers path itself is UNVERIFIED until after a reboot.
+  3. RESOLVED (2026-12-23): Docker bridge networking failed until a reboot (no `veth` module for the old kernel). After the reboot the integration tests run on Testcontainers as planned.
 
 ## Open decisions
 See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 start date, D3 hookbastion stretch, D4 ADR 0001).
@@ -35,7 +35,7 @@ See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 s
 | T-004 | User approvals D1, D2, D4 | user | — | pending user approval | — |
 | M0 | Skeleton, host baseline, CI (M0-01..03) | implementation (Antigravity) | per plan | done | merged to main, CI green |
 | M1 | SARIF core (M1-01..06) | implementation (Antigravity) | per plan | done | t3/m1-sarif-core, QA PASS |
-| M2 | Persistence, auth, API (M2-01..05) | implementation (Claude Code; Antigravity quota exhausted) | per plan | in progress | t3/sarifdesk-m2: M2-01..02 done |
+| M2 | Persistence, auth, API (M2-01..05) | implementation (Claude Code; Antigravity quota exhausted) | per plan | in progress | t3/sarifdesk-m2: M2-01..03 done |
 | M3 | Blazor dashboard (M3-01..04) | implementation (Antigravity) | per plan | todo | — |
 | M4 | Demo, README, LEARNING.md, final QA (M4-01..07) | implementation; M4-05 user | per plan | todo | — |
 

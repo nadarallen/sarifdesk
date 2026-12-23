@@ -25,6 +25,9 @@ dotnet run --project src/SarifDesk.Web -- keys revoke <keyId>
 dotnet run --project src/SarifDesk.Web
 ```
 
+API rate limits are per key and per minute: `SarifDesk__RateLimits__ApiPerMinute` (default 120) and
+`SarifDesk__RateLimits__IngestPerMinute` (default 10).
+
 Integration tests start PostgreSQL with Testcontainers, so Docker must be running.
 
 ## Licence

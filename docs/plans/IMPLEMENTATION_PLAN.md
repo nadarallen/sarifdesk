@@ -177,7 +177,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `NoHeader_Returns401`; `MalformedKey_Returns401SameBody`; `RevokedKey_Returns401`; `IngestKeyOnReadRoute_Returns403`; `TriageKey_CanRead`; `KeysCreate_PrintsKeyOnce_StoresOnlyHash` (assert DB row has no plaintext and the stdout key verifies); `KeysList_NeverPrintsSecret`; `Logs_NeverContainAuthorizationHeader` (capture logs with an in-memory `ILoggerProvider` while calling with a key; assert the secret string is absent).
 - Acceptance: `A-NET`.
 
-### [ ] M2-03 Projects endpoints, validation and rate limiting
+### [x] M2-03 Projects endpoints, validation and rate limiting
 - Requirements: FR-001, SEC-009, NFR-010.
 - Files: `src/SarifDesk.Web/Api/ProjectsEndpoints.cs`, `src/SarifDesk.Web/Api/Dtos.cs`, `src/SarifDesk.Web/Program.cs` (rate limiter), `tests/SarifDesk.Web.Tests/Api/ProjectsTests.cs`, `tests/SarifDesk.Web.Tests/Api/RateLimitTests.cs`.
 - Behaviour: routes and schemas per API_CONTRACTS; .NET 10 minimal-API validation (`builder.Services.AddValidation()` with DataAnnotations on DTO records; if it cannot express the slug rule, use an endpoint filter and say so in the commit). Rate limiter: `AddRateLimiter` with fixed-window policies partitioned by `key_id` claim (`ingest`, `api`) and by remote IP (`login`); rejection writes the `rate-limited` problem and `Retry-After`.

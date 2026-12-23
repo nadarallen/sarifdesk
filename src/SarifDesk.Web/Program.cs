@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using SarifDesk.Data;
@@ -26,6 +27,13 @@ builder.Services.AddHealthChecks()
         customTestQuery: async (db, ct) =>
             await db.Database.CanConnectAsync(ct) && !(await db.Database.GetPendingMigrationsAsync(ct)).Any());
 builder.Services.AddApiKeyAuth();
+builder.Services.AddSarifDeskRateLimiting();
+builder.Services.AddValidation();
+
+// Bad bodies become a plain 400 that the status-code pages turn into problem details, in every environment.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
 builder.Services.AddScoped<KeyService>();
 builder.AddSarifDeskTelemetry();
 
@@ -36,9 +44,13 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+
+var api = app.MapGroup("/api/v1").RequireRateLimiting(RateLimiting.Api);
+api.MapProjects();
 
 await app.RunAsync();
 return 0;

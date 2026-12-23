@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 
 namespace SarifDesk.Web.Api;
@@ -36,6 +37,13 @@ public static class Problems
             problem.Detail = problem.Detail[..MaxDetailLength];
         }
 
+        // .NET's minimal-API validation keys errors by C# member name; the contract speaks camelCase.
+        if (problem is HttpValidationProblemDetails validation)
+        {
+            validation.Errors = validation.Errors.ToDictionary(
+                error => JsonNamingPolicy.CamelCase.ConvertName(error.Key), error => error.Value);
+        }
+
         problem.Extensions["traceId"] = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
     }
 
@@ -51,6 +59,18 @@ public static class Problems
             title: title,
             type: TypePrefix + code);
     }
+
+    /// <summary>A <c>validation-failed</c> problem for one field.</summary>
+    public static IResult Validation(string field, string message) =>
+        Validation(new Dictionary<string, string[]> { [field] = [message] });
+
+    /// <summary>A <c>validation-failed</c> problem with per-field messages.</summary>
+    public static IResult Validation(IDictionary<string, string[]> errors) =>
+        TypedResults.ValidationProblem(errors, title: "Validation failed", type: TypePrefix + "validation-failed");
+
+    /// <summary>A <c>not-found</c> problem.</summary>
+    public static IResult NotFound(string detail) =>
+        Create(StatusCodes.Status404NotFound, "not-found", "Not Found", detail);
 
     private static string DefaultCodeForStatus(int statusCode) => statusCode switch
     {
