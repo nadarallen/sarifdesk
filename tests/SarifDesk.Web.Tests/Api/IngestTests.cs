@@ -412,6 +412,46 @@ public sealed class IngestTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.True(elapsed < TimeSpan.FromSeconds(15), $"Ingest took {elapsed}.");
     }
 
+    /// <summary>
+    /// Cleaning a shared string once per result made this take minutes (quadratic); it now takes a second or two.
+    /// The bound is generous so a slow CI runner passes while any one field going quadratic again does not.
+    /// </summary>
+    [Fact]
+    public async Task Upload_LongSharedStrings_IsLinear()
+    {
+        var huge = new string('a', 1_000_000);
+        var rule = new
+        {
+            id = huge,
+            shortDescription = new { text = huge },
+            helpUri = huge,
+            properties = new { tags = new[] { huge } },
+        };
+        var results = Enumerable.Range(0, 2000).Select(i => (object)new { ruleIndex = 0, message = new { text = "m" + i } });
+        var bytes = Sarif.Log(Sarif.Run(huge, results, [rule]));
+
+        var started = Stopwatch.GetTimestamp();
+        using var response = await _client.UploadAsync(Slug, bytes);
+        var elapsed = Stopwatch.GetElapsedTime(started);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.True(elapsed < TimeSpan.FromSeconds(30), $"Ingest took {elapsed}.");
+    }
+
+    [Fact]
+    public async Task Upload_OverLongNames_KeepTheSameFingerprint()
+    {
+        var bytes = Sarif.Log(Sarif.Run(new string('T', 300), [Sarif.Result(new string('R', 300), "pin")]));
+
+        await UploadRunAsync(bytes);
+
+        // SHA-256 of "<254 x T>…\n<254 x R>…\nfp\nid=pin", computed outside this code base.
+        await using var db = postgres.CreateContext();
+        Assert.Equal(
+            "v1:8dd24e3b2a4a80d16a02483256601ea7c348c7f0e9dcc9ee8f0b50555fd4a64b",
+            (await db.Findings.SingleAsync(Ct)).Fingerprint);
+    }
+
     private static void AssertCounts(JsonNode run, int total, int added, int @fixed, int regressed)
     {
         var counts = run["counts"]!;

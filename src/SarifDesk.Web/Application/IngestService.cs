@@ -202,35 +202,56 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
     }
 
     // Every string that reaches the database passes through here (SEC-004, ARCHITECTURE §5.2).
+    // Sanitising costs as much as the input is long, so a value shared by many results (the tool name,
+    // anything belonging to a rule) is cleaned once, never once per result: otherwise a small upload with
+    // one huge string and thousands of results would take hours.
     private static CleanRun Clean(SarifRun run)
     {
+        var toolName = Sanitizer.Clean(run.ToolName, MaxIdChars);
         var rules = new Dictionary<string, SarifRule>(StringComparer.Ordinal);
         foreach (var rule in run.Rules)
         {
             rules.TryAdd(rule.Id, rule);
         }
 
+        // Keyed by reference: results resolved through ruleIndex share the rule's ID string.
+        var ids = new Dictionary<string, (string Id, CleanRule? Rule)>(ReferenceEqualityComparer.Instance);
+        var cleanedRules = new Dictionary<SarifRule, CleanRule>(ReferenceEqualityComparer.Instance);
+
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var results = new List<CleanResult>(run.Results.Count);
         var duplicates = 0;
         foreach (var result in run.Results)
         {
-            var fingerprint = Fingerprinter.Compute(run.ToolName, result.RuleId, result);
+            if (!ids.TryGetValue(result.RuleId, out var entry))
+            {
+                var id = Sanitizer.Clean(result.RuleId, MaxIdChars);
+                CleanRule? cleaned = null;
+                if (rules.TryGetValue(result.RuleId, out var source) && !cleanedRules.TryGetValue(source, out cleaned))
+                {
+                    cleaned = Clean(source);
+                    cleanedRules.Add(source, cleaned);
+                }
+
+                entry = (id, cleaned);
+                ids.Add(result.RuleId, entry);
+            }
+
+            // Cleaning is idempotent, so hashing the cleaned names gives the same fingerprint as the raw ones.
+            var fingerprint = Fingerprinter.Compute(toolName, entry.Id, result);
             if (!seen.Add(fingerprint))
             {
                 duplicates++;
                 continue;
             }
 
-            rules.TryGetValue(result.RuleId, out var rule);
-            var ruleId = Sanitizer.Clean(result.RuleId, MaxIdChars);
             results.Add(new CleanResult(
                 fingerprint,
-                ruleId,
-                FirstVisible(MaxTitleChars, rule?.ShortDescription, rule?.Name) ?? ruleId,
-                Sanitizer.CleanOrNull(rule?.HelpUri, MaxUriChars),
-                rule?.SecuritySeverity,
-                (rule?.Tags ?? []).Select(tag => Sanitizer.Clean(tag, MaxIdChars)).Where(tag => tag.Length > 0).ToList(),
+                entry.Id,
+                entry.Rule?.Title ?? entry.Id,
+                entry.Rule?.HelpUri,
+                entry.Rule?.SecuritySeverity,
+                entry.Rule is null ? [] : [.. entry.Rule.Tags],
                 Enum.Parse<Level>(result.Level, ignoreCase: true),
                 Sanitizer.Clean(result.Message, MaxMessageChars),
                 Sanitizer.CleanOrNull(result.Location?.Uri, MaxUriChars),
@@ -239,7 +260,7 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
         }
 
         return new CleanRun(
-            Sanitizer.Clean(run.ToolName, MaxIdChars),
+            toolName,
             Sanitizer.CleanOrNull(run.ToolVersion, MaxIdChars),
             Sanitizer.CleanOrNull(run.ToolUri, MaxUriChars),
             run.ExecutionSuccessful,
@@ -247,6 +268,12 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
             duplicates,
             results);
     }
+
+    private static CleanRule Clean(SarifRule rule) => new(
+        FirstVisible(MaxTitleChars, rule.ShortDescription, rule.Name),
+        Sanitizer.CleanOrNull(rule.HelpUri, MaxUriChars),
+        rule.SecuritySeverity,
+        rule.Tags.Select(tag => Sanitizer.Clean(tag, MaxIdChars)).Where(tag => tag.Length > 0).ToList());
 
     private static string? FirstVisible(int maxChars, params string?[] candidates) =>
         candidates.Select(c => Sanitizer.Clean(c, maxChars)).FirstOrDefault(c => !string.IsNullOrWhiteSpace(c));
@@ -263,6 +290,8 @@ public sealed class IngestService(SarifDeskDbContext db, TimeProvider time)
 
         static void Add(string outcome, int count) => ResultCounter.Add(count, new KeyValuePair<string, object?>("outcome", outcome));
     }
+
+    private sealed record CleanRule(string? Title, string? HelpUri, decimal? SecuritySeverity, List<string> Tags);
 
     private sealed record CleanRun(
         string ToolName,
