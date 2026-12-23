@@ -143,7 +143,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Compute_SameInputs_SameValue`; `Compute_FingerprintsKeyOrder_DoesNotMatter`; `Compute_PrefersFingerprintsOverPartial`; `Compute_Fallback_IgnoresLineNumbers`; `Compute_Fallback_BackslashAndDotSlash_Normalised`; `Compute_DifferentTool_DifferentValue`; `Compute_Format_IsV1Prefix64Hex`; `Compute_KnownVector_MatchesExpected` (hard-coded expected hex for a fixed input, so the algorithm can never drift silently).
 - Acceptance: `A-NET`.
 
-### [ ] M1-05 `Lifecycle.Apply`
+### [x] M1-05 `Lifecycle.Apply`
 - Requirements: FR-005.
 - Files: `src/SarifDesk.Core/Findings/Lifecycle.cs`, `src/SarifDesk.Core/Findings/Enums.cs`, `tests/SarifDesk.Core.Tests/Findings/LifecycleTests.cs`.
 - Signature: `public static LifecycleResult Apply(IReadOnlyDictionary<string, FindingStatus> existing, IReadOnlySet<string> current)` returning per-fingerprint new status and the counts.
