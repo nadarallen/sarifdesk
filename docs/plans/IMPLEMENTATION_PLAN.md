@@ -163,35 +163,35 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 
 # M2: Persistence, auth and API
 
-### [ ] M2-01 DbContext, entities, initial migration, test database fixture
+### [x] M2-01 DbContext, entities, initial migration, test database fixture
 - Requirements: FR-001, FR-006, NFR-006.
 - Files: `src/SarifDesk.Data/**`, `src/SarifDesk.Web/Program.cs` (DbContext registration, readiness check), `tests/SarifDesk.Web.Tests/Infrastructure/PostgresFixture.cs`, `tests/SarifDesk.Web.Tests/Infrastructure/SarifDeskFactory.cs`, `tests/SarifDesk.Web.Tests/Data/*`.
 - Behaviour: entities and configurations exactly per ARCHITECTURE §6 (snake_case names via explicit `ToTable`/`HasColumnName` or a naming convention written in the context; no extra package). Migration `0001_Initial`. `/health/ready` uses `AddDbContextCheck`. Test fixture: one `PostgreSqlContainer` (`postgres:17-alpine`) per collection, migrations applied once, `ResetAsync()` truncates all tables.
 - Tests: `Migrations_ApplyToEmptyDatabase_Succeed`; `Findings_DuplicateFingerprintSameTool_ViolatesUniqueIndex`; `Runs_DuplicateContentHashAndIndex_ViolatesUniqueIndex`; `Ready_DatabaseUp_Returns200`; `Ready_DatabaseDown_Returns503` (stop the container or bad connection string).
 - Acceptance: `A-MIG`.
 
-### [ ] M2-02 API-key authentication, scopes and admin CLI
+### [x] M2-02 API-key authentication, scopes and admin CLI
 - Requirements: FR-012, SEC-007, SEC-008, SEC-012, SEC-013.
 - Files: `src/SarifDesk.Web/Auth/*`, `src/SarifDesk.Web/Application/KeyService.cs`, `src/SarifDesk.Web/Cli/AdminCommands.cs`, `src/SarifDesk.Web/Program.cs`, `tests/SarifDesk.Web.Tests/Auth/*`, `tests/SarifDesk.Web.Tests/Cli/*`.
 - Behaviour: ARCHITECTURE §7 `ApiKey` scheme and policies; `Program.Main` dispatches `migrate`, `keys create|list|revoke` before building the web app (exit codes per API_CONTRACTS §5). 401 body identical for missing/malformed/unknown/revoked. `last_used_at` throttled to once a minute.
 - Tests: `NoHeader_Returns401`; `MalformedKey_Returns401SameBody`; `RevokedKey_Returns401`; `IngestKeyOnReadRoute_Returns403`; `TriageKey_CanRead`; `KeysCreate_PrintsKeyOnce_StoresOnlyHash` (assert DB row has no plaintext and the stdout key verifies); `KeysList_NeverPrintsSecret`; `Logs_NeverContainAuthorizationHeader` (capture logs with an in-memory `ILoggerProvider` while calling with a key; assert the secret string is absent).
 - Acceptance: `A-NET`.
 
-### [ ] M2-03 Projects endpoints, validation and rate limiting
+### [x] M2-03 Projects endpoints, validation and rate limiting
 - Requirements: FR-001, SEC-009, NFR-010.
 - Files: `src/SarifDesk.Web/Api/ProjectsEndpoints.cs`, `src/SarifDesk.Web/Api/Dtos.cs`, `src/SarifDesk.Web/Program.cs` (rate limiter), `tests/SarifDesk.Web.Tests/Api/ProjectsTests.cs`, `tests/SarifDesk.Web.Tests/Api/RateLimitTests.cs`.
 - Behaviour: routes and schemas per API_CONTRACTS; .NET 10 minimal-API validation (`builder.Services.AddValidation()` with DataAnnotations on DTO records; if it cannot express the slug rule, use an endpoint filter and say so in the commit). Rate limiter: `AddRateLimiter` with fixed-window policies partitioned by `key_id` claim (`ingest`, `api`) and by remote IP (`login`); rejection writes the `rate-limited` problem and `Retry-After`.
 - Tests: `Create_Valid_Returns201WithLocation`; `Create_DuplicateSlug_Returns409`; `Create_BadSlug_Returns400WithErrors` (theory: `A`, `-x`, 64 chars, `a_b`); `List_OrderedBySlug_Paginated`; `Get_Unknown_Returns404`; `Api_121stRequestInWindow_Returns429WithRetryAfter` (limits lowered via config in the test).
 - Acceptance: `A-NET`.
 
-### [ ] M2-04 SARIF ingest endpoint and `IngestService`
+### [x] M2-04 SARIF ingest endpoint and `IngestService`
 - Requirements: FR-002..006, FR-011, SEC-001, SEC-002, SEC-004, NFR-004.
 - Files: `src/SarifDesk.Web/Api/RunsEndpoints.cs`, `src/SarifDesk.Web/Application/IngestService.cs`, `tests/SarifDesk.Web.Tests/Api/IngestTests.cs`.
 - Behaviour: ARCHITECTURE §5 end to end: size cap (413), content type (415), read body, SHA-256, duplicate check (200 + `duplicate: true`), `SarifReader.Read` (map `SarifParseException.Code` to the problem), sanitise every string with the §5.2 caps, then per run: advisory lock, load existing findings for (project, tool), `Lifecycle.Apply`, upsert findings, insert occurrences, set run counts, commit. Metrics and span from ARCHITECTURE §8.
 - Tests: `Upload_SemgrepFixture_Returns201AndCounts`; `Upload_SameBytesTwice_SecondIs200Duplicate_NoNewRows`; `Upload_DemoSequence_ProducesNewFixedRegressed`; `Upload_MultiRun_CreatesTwoRuns`; `Upload_11MiB_Returns413`; `Upload_TextPlain_Returns415`; `Upload_WrongVersion_Returns422`; `Upload_DeepNesting_Returns400`; `Upload_BidiFixture_StoredWithoutControlChars`; `Upload_MarkdownFixture_NoMarkdownStored`; `Upload_TwoConcurrentSameTool_NoDuplicateFindings` (`Task.WhenAll` of two different SARIF bodies sharing results); `Upload_UnknownProject_Returns404`; `Upload_BadCommitQuery_Returns400`; `Upload_5000Results_CompletesUnder5s` (`[Trait("Category","Perf")]`, logs duration, asserts < 15 s to avoid CI flakiness; NFR-004 target recorded in the report).
 - Acceptance: `A-NET`.
 
-### [ ] M2-05 Runs, findings, triage, diff and trend endpoints; OpenAPI
+### [x] M2-05 Runs, findings, triage, diff and trend endpoints; OpenAPI
 - Requirements: FR-006..009, FR-014.
 - Files: `src/SarifDesk.Web/Api/RunsEndpoints.cs`, `src/SarifDesk.Web/Api/FindingsEndpoints.cs`, `src/SarifDesk.Web/Application/FindingQueries.cs`, `src/SarifDesk.Web/Application/DiffService.cs`, `src/SarifDesk.Web/Application/TriageService.cs`, `src/SarifDesk.Web/Program.cs` (`AddOpenApi`/`MapOpenApi`), `tests/SarifDesk.Web.Tests/Api/*`.
 - Behaviour: API_CONTRACTS §3 and §4 exactly; `q` escaped for `ILIKE`; diff of non-comparable runs → 422.

@@ -16,7 +16,7 @@ _Priority: **M** = must (v1), **S** = should (v1 if on schedule), **C** = could 
 | FR-008 | Set a triage state (`Untriaged`, `Confirmed`, `AcceptedRisk`, `FalsePositive`) and a plain-text note on a finding through the API. | M | research feature 5 (scoped) |
 | FR-009 | List findings with filters (status, triage, tool, level, text search) and pagination. | M | research feature 6 |
 | FR-010 | Read-only Blazor dashboard: projects list, project findings table with filters, finding detail with history, run diff page, trend chart of the last 30 runs. | M | research feature 6, critique §6 |
-| FR-011 | Uploading a byte-identical SARIF log to the same project twice returns the existing runs and creates nothing new. | M | architect |
+| FR-011 | Uploading a SARIF log that is byte-identical to the latest upload for the same project and tool returns the existing runs and creates nothing new. Bytes seen only in an older upload are ingested again. | M | architect, M2 QA review |
 | FR-012 | Admin commands: `migrate`, `keys create`, `keys list`, `keys revoke`, `seed-demo`. | M | architect |
 | FR-013 | `seed-demo` loads fixture runs that show at least one new, fixed and regressed finding. | M | critique §4 operability |
 | FR-014 | OpenAPI document at `/openapi/v1.json`. | S | research feature 10 (scoped) |
@@ -61,3 +61,4 @@ _Priority: **M** = must (v1), **S** = should (v1 if on schedule), **C** = could 
 ## Change log
 - 2026-12-16: Project created.
 - 2026-12-16: Requirements written by the architect from the approved research and critique (scoped to the critique's 5-feature cut).
+- 2026-12-23: FR-011 narrowed to the latest upload per project and tool (M2 QA finding M1, coordinator decision).

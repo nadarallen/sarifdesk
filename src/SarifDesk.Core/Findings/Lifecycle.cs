@@ -18,9 +18,16 @@ public static class Lifecycle
     /// <summary>
     /// Computes the next <see cref="FindingStatus"/> for every known fingerprint and the transition counts.
     /// </summary>
+    /// <param name="existing">Status of every known finding of this project and tool.</param>
+    /// <param name="current">Fingerprints the new run reported.</param>
+    /// <param name="closeAbsent">
+    /// False for a run whose scanner failed: it may have reported only part of what it would find,
+    /// so absence proves nothing and absent findings keep their status.
+    /// </param>
     public static LifecycleResult Apply(
         IReadOnlyDictionary<string, FindingStatus> existing,
-        IReadOnlySet<string> current)
+        IReadOnlySet<string> current,
+        bool closeAbsent = true)
     {
         ArgumentNullException.ThrowIfNull(existing);
         ArgumentNullException.ThrowIfNull(current);
@@ -39,6 +46,9 @@ public static class Lifecycle
                 case FindingStatus.New or FindingStatus.Open or FindingStatus.Regressed when inCurrent:
                     statuses[fingerprint] = FindingStatus.Open;
                     unchangedCount++;
+                    break;
+                case FindingStatus.New or FindingStatus.Open or FindingStatus.Regressed when !closeAbsent:
+                    statuses[fingerprint] = previous;
                     break;
                 case FindingStatus.New or FindingStatus.Open or FindingStatus.Regressed:
                     statuses[fingerprint] = FindingStatus.Fixed;

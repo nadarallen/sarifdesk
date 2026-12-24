@@ -3,24 +3,27 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** M1 (SARIF core) done; next is M2 (persistence, auth, API), not started.
-- **State:** M1 complete on branch `t3/m1-sarif-core` (pushed to origin, **not merged into main**: merging needs the user's OK). M1-01..M1-06 plus research fixes (malformed-input mapping, duplicate keys, real-tool fixtures, "requires login" fingerprints) and QA fixes. QA gate: PASS (`docs/progress/reviews/m1-qa.md`, 2026-12-23).
-- **Last verified state (2026-12-23, e060ecf):**
-  - `dotnet build -warnaserror` -> 0 warnings, 0 errors
-  - `dotnet test` -> `SarifDesk.Core.Tests` 109/109, `SarifDesk.Web.Tests` 6/6
-  - `dotnet format --verify-no-changes` -> exit 0
-  - Core coverage: line 90.4 %, branch 85.3 %
-  - gitleaks on the branch: no leaks
-  - **UNVERIFIED:** remote CI on this branch (CI runs on main/PRs).
-- **Next action:** user decides on merging M1 into main; then brief Antigravity for M2 only.
+- **Goal right now:** M2 (persistence, auth, API) on branch `t3/sarifdesk-m2`; M2 built, awaiting QA.
+- **State:** M1 (`t3/m1-sarif-core`, QA PASS) and M2-01..05 (`t3/sarifdesk-m2`, local commits, not pushed) are built. M2 awaits its QA review (`docs/progress/reviews/m2-qa.md`).
+- **Last verified state (2026-12-23, M2 QA fix-up):**
+  - `dotnet build -m:1 -warnaserror` -> 0 warnings, 0 errors
+  - `dotnet test -m:1`, per project -> Core 114/114, Web 147/147 (after the QA fix-up)
+  - `dotnet format --verify-no-changes` -> exit 0; no pending EF model changes
+  - gitleaks: no leaks; `dotnet list package --vulnerable --include-transitive`: none
+  - NFR-004: 5,000 results (4.9 MB) took 3.8 to 6.5 s on the shared dev machine (test limit 15 s); the < 5 s target on a GitHub runner is **UNVERIFIED**
+  - **UNVERIFIED:** remote CI, semgrep, container build.
+- **Next action:** `qa-reviewer` re-checks the BLOCK findings in `docs/progress/reviews/m2-qa.md` (all addressed). STOP before M3.
 - **Follow-ups:**
+  - Architect: `docs/ARCHITECTURE.md` §5.4, §6 and §7 are out of date after the QA fix-up (duplicate rule, failed scans, same-tool merge, non-unique `runs` content index, failed-auth limit). `docs/API_CONTRACTS.md` §1 and §3a are current.
+  - The failed-auth limit counts a failure when the response is known, so a parallel burst already in flight is not stopped; clients behind one proxy share an address.
+  - `seed-demo` (FR-012) is M4-01; the `?ruleId=` filter is the user's M4-05 and was not written.
   - `ci.yml` uses mutable action tags (`@v4`); semgrep flags them. Pin to SHAs and move to checkout@v7 / setup-dotnet@v6 / upload-artifact@v7 (research rec 9) as a separate CI task.
-  - Sanitizer nit: an oversized second text element after a short prefix still truncates to `x…` (crafted collisions); fix with M2-04, which must sanitise and cap every stored string.
   - §5.3 v1 encoding lets values containing newlines collide (architect, v2).
   - Research recs deferred: rec 7 (rule resolution by `rule.id` and prefix, needs §5.1 edit); subset limits: `tool.extensions` rules, `messageStrings`, configuration overrides are not read.
 - **Blockers:**
   1. RESOLVED: .NET 10 SDK 10.0.405 installed user-locally in ~/.dotnet (user approved D1, 2026-12-16).
   2. ADR 0001 is Proposed; needs the user's approval (plan D4).
+  3. RESOLVED (2026-12-23): Docker bridge networking failed until a reboot (no `veth` module for the old kernel). After the reboot the integration tests run on Testcontainers as planned.
 
 ## HOLD (2026-12-17)
 Antigravity quota exhausted mid-M1 (five-hour 0%, resets about 4h after 2026-12-17; weekly 8%, resets 2026-12-22). Branch `t3/m1-sarif-core` holds M1-01..M1-03 commits (unverified, not merged) plus uncommitted M1-04 work. Resume: re-brief Antigravity to continue M1 from M1-04 on that branch (verify M1-01..03 first), then QA review, merge, push. M2-M4 not started.
@@ -36,8 +39,8 @@ See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 s
 | T-003 | Architecture, contracts, ADR 0001, plan, AGENTS.md | architect | docs/ARCHITECTURE.md, docs/API_CONTRACTS.md, docs/decisions/, docs/plans/, AGENTS.md | done (ADR Proposed) | uncommitted |
 | T-004 | User approvals D1, D2, D4 | user | — | pending user approval | — |
 | M0 | Skeleton, host baseline, CI (M0-01..03) | implementation (Antigravity) | per plan | done | merged to main, CI green |
-| M1 | SARIF core (M1-01..06) | implementation (Antigravity) | per plan | todo | — |
-| M2 | Persistence, auth, API (M2-01..05) | implementation (Antigravity) | per plan | todo | — |
+| M1 | SARIF core (M1-01..06) | implementation (Antigravity) | per plan | done | t3/m1-sarif-core, QA PASS |
+| M2 | Persistence, auth, API (M2-01..05) | implementation (Claude Code; Antigravity quota exhausted) | per plan | review | t3/sarifdesk-m2: M2 built, awaiting QA |
 | M3 | Blazor dashboard (M3-01..04) | implementation (Antigravity) | per plan | todo | — |
 | M4 | Demo, README, LEARNING.md, final QA (M4-01..07) | implementation; M4-05 user | per plan | todo | — |
 

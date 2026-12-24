@@ -104,4 +104,18 @@ public sealed class LifecycleTests
             .Select(r => Fingerprinter.Compute(run.ToolName, r.RuleId, r))
             .ToHashSet(StringComparer.Ordinal);
     }
+
+    [Theory]
+    [InlineData(FindingStatus.New)]
+    [InlineData(FindingStatus.Open)]
+    [InlineData(FindingStatus.Regressed)]
+    [InlineData(FindingStatus.Fixed)]
+    public void Apply_AbsentWithoutClosing_KeepsStatus(FindingStatus previous)
+    {
+        var result = Lifecycle.Apply(
+            new Dictionary<string, FindingStatus> { ["a"] = previous }, new HashSet<string>(), closeAbsent: false);
+
+        Assert.Equal(previous, result.Statuses["a"]);
+        Assert.Equal(0, result.FixedCount);
+    }
 }
