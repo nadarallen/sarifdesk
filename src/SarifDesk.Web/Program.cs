@@ -128,7 +128,7 @@ app.MapPost("/session/logout", async ([FromForm] string? __RequestVerificationTo
     await httpContext.SignOutAsync(CookieSetup.SchemeName);
     return Results.Redirect("/login");
 })
-.AllowAnonymous();
+.RequireAuthorization(ScopePolicies.Dashboard);
 
 await app.RunAsync();
 return 0;

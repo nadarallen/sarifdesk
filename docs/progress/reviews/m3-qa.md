@@ -32,3 +32,11 @@ No blocker, major, or minor findings were identified in the M3 dashboard impleme
 
 - `dotnet build` and `dotnet test` could not be executed in the read-only sandbox (NuGet restore failed on read-only `~/.nuget/NuGet/NuGet.Config`).
 - Docker-based integration tests (`Testcontainers.PostgreSql`) were not run.
+
+## Found after the review
+
+Three issues were found in a browser check after the M3 review and missed by the review; the fixes are in the commit that adds this section:
+
+- Sign-out (`POST /session/logout`) returned 400 because `.AllowAnonymous()` left `HttpContext.User` anonymous while the antiforgery token was generated for the cookie user; fixed with `.RequireAuthorization(ScopePolicies.Dashboard)`.
+- `Project.razor` passed `ToolName="_chartTool"` without `@`, rendering the literal `_chartTool` in the trend heading instead of the tool name.
+- Tables on `Projects.razor`, `Project.razor`, `Finding.razor`, `Diff.razor`, and `TrendChart.razor` overflowed a 360 px viewport; wrapped each in `.table-scroll` with `overflow-x: auto` and `:focus-visible` styling.

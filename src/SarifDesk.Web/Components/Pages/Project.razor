@@ -111,7 +111,8 @@
     }
     else
     {
-        <table class="findings-table">
+        <div class="table-scroll" role="region" aria-label="Findings table" tabindex="0">
+            <table class="findings-table">
             <thead>
                 <tr>
                     <th>Level</th>
@@ -147,11 +148,12 @@
                 }
             </tbody>
         </table>
+        </div>
 
         <Pager Page="_findings.Number" PageSize="_findings.PageSize" Total="_findings.Total" />
     }
 
-    <TrendChart Points="_trendPoints" ToolName="_chartTool" />
+    <TrendChart Points="_trendPoints" ToolName="@_chartTool" />
 }
 
 @code {

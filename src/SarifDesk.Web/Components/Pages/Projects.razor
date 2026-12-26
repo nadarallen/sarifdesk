@@ -24,7 +24,8 @@ else if (_page.Items.Count == 0)
 }
 else
 {
-    <table>
+    <div class="table-scroll" role="region" aria-label="Projects table" tabindex="0">
+        <table>
         <thead>
             <tr>
                 <th>Project</th>
@@ -63,6 +64,7 @@ else
             }
         </tbody>
     </table>
+    </div>
 
     <Pager Page="_page.Number" PageSize="_page.PageSize" Total="_page.Total" />
 }

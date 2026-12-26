@@ -227,6 +227,97 @@ public sealed partial class LoginTests(PostgresFixture postgres) : IClassFixture
     }
 
     [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Logout_FromDashboardPage_EndsSession()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = new SarifDeskFactory(postgres.ConnectionString);
+        var key = await factory.CreateKeyAsync(KeyScope.Read);
+        using var client = factory.CreateClient(HttpsNoRedirect());
+
+        var (loginToken, loginCookies) = await GetLoginFormAsync(client);
+        using var loginRequest = BuildLoginPost(key, loginToken, loginCookies);
+        var loginResponse = await client.SendAsync(loginRequest, ct);
+        Assert.Equal(HttpStatusCode.Redirect, loginResponse.StatusCode);
+        var sessionCookie = loginResponse.Headers.GetValues("Set-Cookie")
+            .First(c => c.Contains("sarifdesk=", StringComparison.Ordinal))
+            .Split(';', 2)[0];
+
+        using var homeRequest = new HttpRequestMessage(HttpMethod.Get, "/");
+        homeRequest.Headers.Add("Cookie", sessionCookie);
+        var homeResponse = await client.SendAsync(homeRequest, ct);
+        Assert.Equal(HttpStatusCode.OK, homeResponse.StatusCode);
+        var homeHtml = await homeResponse.Content.ReadAsStringAsync(ct);
+        var logoutToken = ExtractAntiforgeryToken(homeHtml);
+
+        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/session/logout")
+        {
+            Content = new FormUrlEncodedContent([new KeyValuePair<string, string>("__RequestVerificationToken", logoutToken)]),
+        };
+        logoutRequest.Headers.Add("Cookie", sessionCookie);
+        if (homeResponse.Headers.TryGetValues("Set-Cookie", out var homeCookies))
+        {
+            foreach (var c in homeCookies)
+            {
+                logoutRequest.Headers.Add("Cookie", c.Split(';', 2)[0]);
+            }
+        }
+
+        var logoutResponse = await client.SendAsync(logoutRequest, ct);
+        Assert.Equal(HttpStatusCode.Redirect, logoutResponse.StatusCode);
+        Assert.Equal("/login", logoutResponse.Headers.Location?.OriginalString);
+        var setCookies = logoutResponse.Headers.GetValues("Set-Cookie").ToList();
+        Assert.Contains(setCookies, c => c.StartsWith("sarifdesk=;", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Logout_WithoutAntiforgery_Rejected()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = new SarifDeskFactory(postgres.ConnectionString);
+        var key = await factory.CreateKeyAsync(KeyScope.Read);
+        using var client = factory.CreateClient(HttpsNoRedirect());
+
+        var (loginToken, loginCookies) = await GetLoginFormAsync(client);
+        using var loginRequest = BuildLoginPost(key, loginToken, loginCookies);
+        var loginResponse = await client.SendAsync(loginRequest, ct);
+        var sessionCookie = loginResponse.Headers.GetValues("Set-Cookie")
+            .First(c => c.Contains("sarifdesk=", StringComparison.Ordinal))
+            .Split(';', 2)[0];
+
+        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/session/logout")
+        {
+            Content = new FormUrlEncodedContent([]),
+        };
+        logoutRequest.Headers.Add("Cookie", sessionCookie);
+
+        var logoutResponse = await client.SendAsync(logoutRequest, ct);
+        Assert.Equal(HttpStatusCode.BadRequest, logoutResponse.StatusCode);
+        if (logoutResponse.Headers.TryGetValues("Set-Cookie", out var setCookies))
+        {
+            Assert.DoesNotContain(setCookies, c => c.StartsWith("sarifdesk=;", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Logout_Anonymous_RedirectsToLogin()
+    {
+        await using var factory = new SarifDeskFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient(HttpsNoRedirect());
+
+        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/session/logout")
+        {
+            Content = new FormUrlEncodedContent([]),
+        };
+        var logoutResponse = await client.SendAsync(logoutRequest, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, logoutResponse.StatusCode);
+        Assert.StartsWith("https://localhost/login", logoutResponse.Headers.Location?.AbsoluteUri, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task SafeLink_JavascriptUri_RendersSpan()
     {
         var services = new ServiceCollection();

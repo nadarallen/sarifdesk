@@ -189,6 +189,8 @@ public sealed class TrendChartTests(PostgresFixture postgres) : IClassFixture<Po
         Assert.Contains("<svg", html, StringComparison.Ordinal);
         Assert.Contains("role=\"img\"", html, StringComparison.Ordinal);
         Assert.Contains("<title id=\"trend-title\">", html, StringComparison.Ordinal);
+        Assert.Contains("Findings trend for trend-scanner", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("_chartTool", html, StringComparison.Ordinal);
         Assert.Contains("Trend data table", html, StringComparison.Ordinal);
     }
 }
