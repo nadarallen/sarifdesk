@@ -44,15 +44,6 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
         return client;
     }
 
-    private static async Task<string> CreateProjectAsync(SarifDeskFactory factory, string slug)
-    {
-        var key = await factory.CreateKeyAsync(KeyScope.Read | KeyScope.Ingest | KeyScope.Triage);
-        var api = factory.CreateClientWithKey(key);
-        using var response = await api.PostAsJsonAsync("/api/v1/projects", new { slug, name = slug }, TestContext.Current.CancellationToken);
-        response.EnsureSuccessStatusCode();
-        return key;
-    }
-
     private static async Task<Guid> GetFindingIdAsync(HttpClient api, string slug, Func<JsonNode, bool>? predicate = null)
     {
         var page = await api.GetFromJsonAsync<JsonObject>($"/api/v1/projects/{slug}/findings", TestContext.Current.CancellationToken);
@@ -72,7 +63,7 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
     public async Task Finding_XssFixture_RendersEncoded()
     {
         await using var factory = new SarifDeskFactory(postgres.ConnectionString);
-        var key = await CreateProjectAsync(factory, "xss-proj");
+        var key = await factory.CreateProjectAsync("xss-proj");
         var api = factory.CreateClientWithKey(key);
         using var upload = await api.UploadAsync("xss-proj", Sarif.Fixture("hostile/markdown-xss.sarif"));
         upload.EnsureSuccessStatusCode();
@@ -92,7 +83,7 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
     public async Task Finding_JavascriptHelpUri_NotALink()
     {
         await using var factory = new SarifDeskFactory(postgres.ConnectionString);
-        var key = await CreateProjectAsync(factory, "js-uri-proj");
+        var key = await factory.CreateProjectAsync("js-uri-proj");
         var api = factory.CreateClientWithKey(key);
 
         var bytes = Sarif.Log(Sarif.Run(
@@ -117,7 +108,7 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
     public async Task Finding_PathTraversalUri_RenderedAsTextOnly()
     {
         await using var factory = new SarifDeskFactory(postgres.ConnectionString);
-        var key = await CreateProjectAsync(factory, "path-proj");
+        var key = await factory.CreateProjectAsync("path-proj");
         var api = factory.CreateClientWithKey(key);
         using var upload = await api.UploadAsync("path-proj", Sarif.Fixture("hostile/path-traversal.sarif"));
         upload.EnsureSuccessStatusCode();
@@ -137,7 +128,7 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
     public async Task Diff_DemoRuns_ShowsIntroducedAndFixed()
     {
         await using var factory = new SarifDeskFactory(postgres.ConnectionString);
-        var key = await CreateProjectAsync(factory, "diff-demo");
+        var key = await factory.CreateProjectAsync("diff-demo");
         var api = factory.CreateClientWithKey(key);
 
         using var up1 = await api.UploadAsync("diff-demo", Sarif.Fixture("demo/run1.sarif"));
@@ -162,7 +153,7 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
     public async Task Diff_NonComparable_ShowsMessage()
     {
         await using var factory = new SarifDeskFactory(postgres.ConnectionString);
-        var key = await CreateProjectAsync(factory, "diff-tools");
+        var key = await factory.CreateProjectAsync("diff-tools");
         var api = factory.CreateClientWithKey(key);
 
         using var up1 = await api.UploadAsync("diff-tools", Sarif.Log(Sarif.Run("ToolA", [Sarif.Result("R1", "fp1")])));
@@ -186,8 +177,8 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
     public async Task Diff_OtherProjectRun_ShowsNotFoundAndNoLeak()
     {
         await using var factory = new SarifDeskFactory(postgres.ConnectionString);
-        var keyA = await CreateProjectAsync(factory, "diff-proj-a");
-        var keyB = await CreateProjectAsync(factory, "diff-proj-b");
+        var keyA = await factory.CreateProjectAsync("diff-proj-a");
+        var keyB = await factory.CreateProjectAsync("diff-proj-b");
         var apiA = factory.CreateClientWithKey(keyA);
         var apiB = factory.CreateClientWithKey(keyB);
 
@@ -213,7 +204,7 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
     public async Task Diff_SameRun_ShowsEmptyDiff()
     {
         await using var factory = new SarifDeskFactory(postgres.ConnectionString);
-        var key = await CreateProjectAsync(factory, "diff-same");
+        var key = await factory.CreateProjectAsync("diff-same");
         var api = factory.CreateClientWithKey(key);
 
         using var up = await api.UploadAsync("diff-same", Sarif.Fixture("demo/run1.sarif"));
@@ -234,7 +225,7 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
     public async Task Diff_InvalidGuid_ShowsMessageWithOk()
     {
         await using var factory = new SarifDeskFactory(postgres.ConnectionString);
-        var key = await CreateProjectAsync(factory, "diff-bad-guid");
+        var key = await factory.CreateProjectAsync("diff-bad-guid");
 
         var client = await CreateLoggedInClientAsync(factory, key);
         var response = await client.GetAsync("/projects/diff-bad-guid/diff?base=not-a-guid&head=also-bad", TestContext.Current.CancellationToken);
@@ -249,7 +240,7 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
     public async Task Finding_UnknownId_ReturnsNotFoundPage()
     {
         await using var factory = new SarifDeskFactory(postgres.ConnectionString);
-        var key = await CreateProjectAsync(factory, "finding-404");
+        var key = await factory.CreateProjectAsync("finding-404");
 
         var client = await CreateLoggedInClientAsync(factory, key);
         var response = await client.GetAsync($"/findings/{Guid.NewGuid()}", TestContext.Current.CancellationToken);

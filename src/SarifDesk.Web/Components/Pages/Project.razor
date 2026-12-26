@@ -150,6 +150,8 @@
 
         <Pager Page="_findings.Number" PageSize="_findings.PageSize" Total="_findings.Total" />
     }
+
+    <TrendChart Points="_trendPoints" ToolName="_chartTool" />
 }
 
 @code {
@@ -182,6 +184,8 @@
 
     private ProjectSummary? _project;
     private Page<FindingSummary>? _findings;
+    private IReadOnlyList<TrendPoint> _trendPoints = [];
+    private string? _chartTool;
     private List<FindingStatus> _selectedStatuses = [];
     private List<TriageState> _selectedTriage = [];
     private List<Level> _selectedLevels = [];
@@ -215,6 +219,13 @@
         var paging = Paging.Read(PageParam, null, errors);
         var filter = new FindingFilter(_selectedStatuses, _selectedTriage, _selectedLevels, _selectedTool, _searchText);
         _findings = await FindingQueries.ListAsync(_project.Id, filter, paging, ct);
+
+        _chartTool = _selectedTool
+            ?? (_project.Tools.Count == 1 ? _project.Tools[0] : await ProjectQueries.GetNewestToolAsync(_project.Id, ct));
+        if (_chartTool is not null)
+        {
+            _trendPoints = await ProjectQueries.GetTrendAsync(_project.Id, _chartTool, 30, ct);
+        }
     }
 
     private string FirstPageUrl() =>

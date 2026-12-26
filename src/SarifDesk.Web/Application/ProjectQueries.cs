@@ -107,4 +107,28 @@ public sealed class ProjectQueries(SarifDeskDbContext db)
             .CountAsync(r => r.ProjectId == projectId && (r.Id == baseId || r.Id == headId), cancellationToken);
         return found == expected;
     }
+
+    /// <summary>The newest <paramref name="limit"/> runs for a project, returned oldest first for charting.</summary>
+    public async Task<IReadOnlyList<TrendPoint>> GetTrendAsync(
+        Guid projectId, string? toolName, int limit, CancellationToken cancellationToken)
+    {
+        var runs = await db.Runs.AsNoTracking()
+            .Where(r => r.ProjectId == projectId && (toolName == null || r.ToolName == toolName))
+            .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.RunIndex).ThenByDescending(r => r.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+        runs.Reverse();
+        return runs
+            .Select(r => new TrendPoint(
+                r.Id, r.CreatedAt.UtcDateTime, r.ToolName, r.TotalCount, r.NewCount, r.FixedCount, r.RegressedCount))
+            .ToList();
+    }
+
+    /// <summary>Returns the tool name of the most recent run for a project, or null if none.</summary>
+    public Task<string?> GetNewestToolAsync(Guid projectId, CancellationToken cancellationToken) =>
+        db.Runs.AsNoTracking()
+            .Where(r => r.ProjectId == projectId)
+            .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.RunIndex).ThenByDescending(r => r.Id)
+            .Select(r => r.ToolName)
+            .FirstOrDefaultAsync(cancellationToken);
 }

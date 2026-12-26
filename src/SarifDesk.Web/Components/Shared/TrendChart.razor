@@ -1,0 +1,110 @@
+@using SarifDesk.Web.Api
+
+<section class="trend-section" aria-label="Findings trend">
+    <div class="trend-header">
+        <h2>Trend</h2>
+        @if (!string.IsNullOrEmpty(ToolName))
+        {
+            <span class="muted">Tool: <code>@ToolName</code></span>
+        }
+    </div>
+
+    @if (Points.Count == 0)
+    {
+        <div class="empty-state">
+            <p>No trend data yet.</p>
+        </div>
+    }
+    else
+    {
+        var g = TrendChartGeometry.From(Points);
+        var xStart = TrendChartGeometry.Fmt(TrendChartGeometry.Left);
+        var xEnd = TrendChartGeometry.Fmt(TrendChartGeometry.Left + TrendChartGeometry.PlotWidth);
+        var yBottom = TrendChartGeometry.Fmt(TrendChartGeometry.Top + TrendChartGeometry.PlotHeight);
+        var yTop = TrendChartGeometry.Fmt(TrendChartGeometry.Top);
+        var tickLabelX = TrendChartGeometry.Fmt(TrendChartGeometry.Left - 6);
+
+        <svg role="img"
+             viewBox="@g.ViewBox"
+             aria-labelledby="trend-title trend-desc"
+             class="trend-svg">
+            <title id="trend-title">Findings trend@(string.IsNullOrEmpty(ToolName) ? string.Empty : $" for {ToolName}")</title>
+            <desc id="trend-desc">Open, new, and fixed findings across @Points.Count run(s).</desc>
+
+            @foreach (var tick in g.YTicks)
+            {
+                <line x1="@xStart" y1="@tick.YText" x2="@xEnd" y2="@tick.YText" class="trend-grid" />
+                @RenderAxisLabel(tickLabelX, tick.YText, tick.Value.ToString())
+            }
+
+            <line x1="@xStart" y1="@yTop" x2="@xStart" y2="@yBottom" class="trend-axis" />
+            <line x1="@xStart" y1="@yBottom" x2="@xEnd" y2="@yBottom" class="trend-axis" />
+
+            @if (g.IsSinglePoint)
+            {
+                <circle cx="@g.OpenDot!.XText" cy="@g.OpenDot.YText" r="4" class="trend-dot-open" />
+                <circle cx="@g.NewDot!.XText" cy="@g.NewDot.YText" r="4" class="trend-dot-new" />
+                <circle cx="@g.FixedDot!.XText" cy="@g.FixedDot.YText" r="4" class="trend-dot-fixed" />
+            }
+            else
+            {
+                <polyline points="@g.OpenPoints" fill="none" class="trend-line-open" />
+                <polyline points="@g.NewPoints" fill="none" class="trend-line-new" stroke-dasharray="6 4" />
+                <polyline points="@g.FixedPoints" fill="none" class="trend-line-fixed" stroke-dasharray="2 4" />
+            }
+        </svg>
+
+        <ul class="trend-legend">
+            <li><span class="trend-swatch trend-swatch-open" aria-hidden="true"></span>Open (total)</li>
+            <li><span class="trend-swatch trend-swatch-new" aria-hidden="true"></span>New (dashed)</li>
+            <li><span class="trend-swatch trend-swatch-fixed" aria-hidden="true"></span>Fixed (dotted)</li>
+        </ul>
+
+        <details class="trend-table-details">
+            <summary>Trend data table</summary>
+            <table class="findings-table">
+                <thead>
+                    <tr>
+                        <th>Date (UTC)</th>
+                        <th>Tool</th>
+                        <th>Open</th>
+                        <th>New</th>
+                        <th>Fixed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Points)
+                    {
+                        <tr>
+                            <td><time datetime="@p.CreatedAt.ToString("O")">@p.CreatedAt.ToString("yyyy-MM-dd HH:mm")</time></td>
+                            <td><code>@p.ToolName</code></td>
+                            <td>@p.Total</td>
+                            <td>@p.New</td>
+                            <td>@p.Fixed</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TrendPoint> Points { get; set; } = [];
+
+    [Parameter]
+    public string? ToolName { get; set; }
+
+    private static RenderFragment RenderAxisLabel(string x, string y, string label) => builder =>
+    {
+        builder.OpenElement(0, "text");
+        builder.AddAttribute(1, "x", x);
+        builder.AddAttribute(2, "y", y);
+        builder.AddAttribute(3, "class", "trend-axis-label");
+        builder.AddAttribute(4, "text-anchor", "end");
+        builder.AddAttribute(5, "dominant-baseline", "middle");
+        builder.AddContent(6, label);
+        builder.CloseElement();
+    };
+}

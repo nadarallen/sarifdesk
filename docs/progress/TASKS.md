@@ -3,16 +3,12 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** M2 (persistence, auth, API) on branch `t3/sarifdesk-m2`; M2 built, awaiting QA.
-- **State:** M1 (`t3/m1-sarif-core`, QA PASS) and M2-01..05 (`t3/sarifdesk-m2`, local commits, not pushed) are built. M2 awaits its QA review (`docs/progress/reviews/m2-qa.md`).
-- **Last verified state (2026-12-23, M2 QA fix-up):**
-  - `dotnet build -m:1 -warnaserror` -> 0 warnings, 0 errors
-  - `dotnet test -m:1`, per project -> Core 114/114, Web 147/147 (after the QA fix-up)
-  - `dotnet format --verify-no-changes` -> exit 0; no pending EF model changes
-  - gitleaks: no leaks; `dotnet list package --vulnerable --include-transitive`: none
-  - NFR-004: 5,000 results (4.9 MB) took 3.8 to 6.5 s on the shared dev machine (test limit 15 s); the < 5 s target on a GitHub runner is **UNVERIFIED**
-  - **UNVERIFIED:** remote CI, semgrep, container build.
-- **Next action:** `qa-reviewer` re-checks the BLOCK findings in `docs/progress/reviews/m2-qa.md` (all addressed). STOP before M3.
+- **Goal right now:** M3 (Blazor dashboard) on branch `t3/sarifdesk-m3`, stacked on M2 (draft PR #2, not merged); M3-01 to M3-04 built, awaiting M3 review.
+- **State:** M1 (`t3/m1-sarif-core`, QA PASS), M2 (`t3/sarifdesk-m2`, draft PR #2, not merged), and M3-01..04 (`t3/sarifdesk-m3`) are built.
+- **Last verified state (2026-12-26, M3-04):**
+  - `dotnet build --no-restore -m:1` -> 0 warnings, 0 errors
+  - **UNVERIFIED:** `dotnet test`, `dotnet format --verify-no-changes` (no Docker / sandboxed).
+- **Next action:** M3 QA review (`docs/progress/reviews/m3-qa.md`) and M3 exit gate. STOP before M4.
 - **Follow-ups:**
   - Architect: `docs/ARCHITECTURE.md` §5.4, §6 and §7 are out of date after the QA fix-up (duplicate rule, failed scans, same-tool merge, non-unique `runs` content index, failed-auth limit). `docs/API_CONTRACTS.md` §1 and §3a are current.
   - The failed-auth limit counts a failure when the response is known, so a parallel burst already in flight is not stopped; clients behind one proxy share an address.
@@ -38,7 +34,7 @@ See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 s
 | M0 | Skeleton, host baseline, CI (M0-01..03) | implementation (Antigravity) | per plan | done | merged to main, CI green |
 | M1 | SARIF core (M1-01..06) | implementation (Antigravity) | per plan | done | t3/m1-sarif-core, QA PASS |
 | M2 | Persistence, auth, API (M2-01..05) | implementation (Claude Code; Antigravity quota exhausted) | per plan | review | t3/sarifdesk-m2: M2 built, awaiting QA |
-| M3 | Blazor dashboard (M3-01..04) | implementation (Antigravity) | per plan | todo | — |
+| M3 | Blazor dashboard (M3-01..04) | implementation (Antigravity) | per plan | review | t3/sarifdesk-m3 (stacked on M2): M3-01..04 built |
 | M4 | Demo, README, LEARNING.md, final QA (M4-01..07) | implementation; M4-05 user | per plan | todo | — |
 
 Status values: todo · in progress · review · done · blocked · pending user approval

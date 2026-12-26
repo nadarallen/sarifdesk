@@ -225,7 +225,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Finding_XssFixture_RendersEncoded` (response HTML contains `&lt;img` and no `<img src=x`); `Finding_JavascriptHelpUri_NotALink`; `Finding_PathTraversalUri_RenderedAsTextOnly` (no `href` containing `etc/passwd`); `Diff_DemoRuns_ShowsIntroducedAndFixed`; `Diff_NonComparable_ShowsMessage`.
 - Acceptance: `A-NET`.
 
-### [ ] M3-04 Trend chart (hand-rendered SVG)
+### [x] M3-04 Trend chart (hand-rendered SVG)
 - Requirements: FR-010.
 - Files: `src/SarifDesk.Web/Components/Shared/TrendChart.razor`, `src/SarifDesk.Web/Components/Shared/TrendChartGeometry.cs`, `tests/SarifDesk.Web.Tests/Dashboard/TrendChartTests.cs`.
 - Behaviour: pure geometry class maps `TrendPoint[]` to polyline points (open = total, new, fixed series) in a fixed viewBox; component renders `<svg>` with `<title>` and an accessible table fallback. No JS, no chart library, no inline styles.

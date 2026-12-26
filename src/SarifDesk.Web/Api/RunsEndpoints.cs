@@ -104,6 +104,7 @@ public static partial class RunsEndpoints
     private static async Task<IResult> TrendAsync(
         string slug,
         SarifDeskDbContext db,
+        ProjectQueries projectQueries,
         CancellationToken cancellationToken,
         string? tool = null,
         string? limit = null)
@@ -121,17 +122,7 @@ public static partial class RunsEndpoints
             return Problems.Validation(errors);
         }
 
-        // The newest N runs, returned oldest first so a chart can draw them left to right.
-        var runs = await db.Runs.AsNoTracking()
-            .Where(r => r.ProjectId == projectId && (toolName == null || r.ToolName == toolName))
-            .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.RunIndex).ThenByDescending(r => r.Id)
-            .Take(take)
-            .ToListAsync(cancellationToken);
-        runs.Reverse();
-        return TypedResults.Ok(runs
-            .Select(r => new TrendPoint(
-                r.Id, r.CreatedAt.UtcDateTime, r.ToolName, r.TotalCount, r.NewCount, r.FixedCount, r.RegressedCount))
-            .ToList());
+        return TypedResults.Ok(await projectQueries.GetTrendAsync(projectId, toolName, take, cancellationToken));
     }
 
     private static async Task<IResult> GetAsync(Guid runId, SarifDeskDbContext db, CancellationToken cancellationToken)
