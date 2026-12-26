@@ -58,6 +58,10 @@ a {
   outline-offset: 2px;
 }
 
+.table-scroll > .findings-table {
+  min-width: 48rem;
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;
@@ -453,4 +457,8 @@ th {
 .trend-table-details summary {
     cursor: pointer;
     font-weight: 500;
+}
+
+.trend-table-details .table-scroll > .findings-table {
+    min-width: 0;
 }
