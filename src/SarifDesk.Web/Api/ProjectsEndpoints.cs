@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using SarifDesk.Core.Findings;
 using SarifDesk.Core.Text;
 using SarifDesk.Data;
 using SarifDesk.Data.Entities;
+using SarifDesk.Web.Application;
 using SarifDesk.Web.Auth;
 
 namespace SarifDesk.Web.Api;
@@ -62,7 +62,7 @@ public static class ProjectsEndpoints
     }
 
     private static async Task<IResult> ListAsync(
-        SarifDeskDbContext db, CancellationToken cancellationToken, string? page = null, string? pageSize = null)
+        ProjectQueries queries, CancellationToken cancellationToken, string? page = null, string? pageSize = null)
     {
         var errors = new Dictionary<string, string[]>();
         var paging = Paging.Read(page, pageSize, errors);
@@ -71,58 +71,11 @@ public static class ProjectsEndpoints
             return Problems.Validation(errors);
         }
 
-        var total = await db.Projects.CountAsync(cancellationToken);
-        var projects = await db.Projects.AsNoTracking()
-            .OrderBy(p => p.Slug).Skip(paging.Skip).Take(paging.Size)
-            .ToListAsync(cancellationToken);
-        var items = await SummariseAsync(db, projects, cancellationToken);
-        return TypedResults.Ok(new Page<ProjectSummary>(items, paging.Number, paging.Size, total));
+        return TypedResults.Ok(await queries.ListAsync(paging, cancellationToken));
     }
 
-    private static async Task<IResult> GetAsync(string slug, SarifDeskDbContext db, CancellationToken cancellationToken)
-    {
-        var projectId = await db.FindProjectIdAsync(slug, cancellationToken);
-        var project = await db.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.Id == projectId, cancellationToken);
-        if (project is null)
-        {
-            return Problems.NotFound("Project not found.");
-        }
-
-        return TypedResults.Ok((await SummariseAsync(db, [project], cancellationToken))[0]);
-    }
-
-    private static async Task<List<ProjectSummary>> SummariseAsync(
-        SarifDeskDbContext db, List<Project> projects, CancellationToken cancellationToken)
-    {
-        var ids = projects.Select(p => p.Id).ToList();
-        var counts = await db.Findings
-            .Where(f => ids.Contains(f.ProjectId))
-            .GroupBy(f => new { f.ProjectId, f.Status })
-            .Select(g => new { g.Key.ProjectId, g.Key.Status, Count = g.Count() })
-            .ToListAsync(cancellationToken);
-        var tools = await db.Runs
-            .Where(r => ids.Contains(r.ProjectId))
-            .GroupBy(r => new { r.ProjectId, r.ToolName })
-            .Select(g => new { g.Key.ProjectId, g.Key.ToolName, LastRunAt = g.Max(r => r.CreatedAt) })
-            .ToListAsync(cancellationToken);
-
-        return projects.Select(project =>
-        {
-            int Count(FindingStatus status) =>
-                counts.SingleOrDefault(c => c.ProjectId == project.Id && c.Status == status)?.Count ?? 0;
-
-            var own = tools.Where(t => t.ProjectId == project.Id).ToList();
-            return new ProjectSummary(
-                project.Id,
-                project.Slug,
-                project.Name,
-                project.CreatedAt.UtcDateTime,
-                Count(FindingStatus.Open),
-                Count(FindingStatus.New),
-                Count(FindingStatus.Regressed),
-                Count(FindingStatus.Fixed),
-                own.Count == 0 ? null : own.Max(t => t.LastRunAt).UtcDateTime,
-                own.Select(t => t.ToolName).Order(StringComparer.Ordinal).ToList());
-        }).ToList();
-    }
+    private static async Task<IResult> GetAsync(string slug, ProjectQueries queries, CancellationToken cancellationToken) =>
+        await queries.GetAsync(slug, cancellationToken) is { } summary
+            ? TypedResults.Ok(summary)
+            : Problems.NotFound("Project not found.");
 }

@@ -1,0 +1,20 @@
+@using SarifDesk.Core.Findings
+
+@if (Status is { } status)
+{
+    <span class="badge badge-status-@status.ToString().ToLowerInvariant()">@status</span>
+}
+else if (Level is { } level)
+{
+    <span class="badge badge-level-@level.ToString().ToLowerInvariant()">@level.ToString().ToLowerInvariant()</span>
+}
+
+@code {
+    /// <summary>Finding lifecycle status to display.</summary>
+    [Parameter]
+    public FindingStatus? Status { get; set; }
+
+    /// <summary>SARIF severity level to display.</summary>
+    [Parameter]
+    public Level? Level { get; set; }
+}

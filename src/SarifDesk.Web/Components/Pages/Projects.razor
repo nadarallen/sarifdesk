@@ -1,0 +1,86 @@
+@page "/"
+@using SarifDesk.Core.Findings
+@using SarifDesk.Web.Api
+@using SarifDesk.Web.Application
+@inject ProjectQueries Queries
+
+<PageTitle>Projects — sarifdesk</PageTitle>
+
+<h1>Projects</h1>
+
+@if (_page is null || _page.Total == 0)
+{
+    <div class="empty-state">
+        <p>No projects yet.</p>
+        <p>Create a project with <code>POST /api/v1/projects</code> and upload your first SARIF run to <code>POST /api/v1/projects/{slug}/runs</code>.</p>
+    </div>
+}
+else if (_page.Items.Count == 0)
+{
+    <div class="empty-state">
+        <p>No projects on page @_page.Number.</p>
+        <p><a href="/">Back to first page</a></p>
+    </div>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Project</th>
+                <th>New</th>
+                <th>Open</th>
+                <th>Regressed</th>
+                <th>Fixed</th>
+                <th>Tools</th>
+                <th>Last run (UTC)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var project in _page.Items)
+            {
+                <tr>
+                    <td>
+                        <a href="/projects/@project.Slug">@project.Name</a>
+                        <div class="muted">@project.Slug</div>
+                    </td>
+                    <td>@project.NewCount</td>
+                    <td>@project.OpenCount</td>
+                    <td>@project.RegressedCount</td>
+                    <td>@project.FixedCount</td>
+                    <td class="wrap-cell">@(project.Tools.Count == 0 ? "—" : string.Join(", ", project.Tools))</td>
+                    <td>
+                        @if (project.LastRunAt is { } lastRun)
+                        {
+                            <time datetime="@lastRun.ToString("O")">@lastRun.ToString("yyyy-MM-dd HH:mm") UTC</time>
+                        }
+                        else
+                        {
+                            <span>Never</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <Pager Page="_page.Number" PageSize="_page.PageSize" Total="_page.Total" />
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public string? PageParam { get; set; }
+
+    private Page<ProjectSummary>? _page;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var errors = new Dictionary<string, string[]>();
+        var paging = Paging.Read(PageParam, null, errors);
+        var ct = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _page = await Queries.ListAsync(paging, ct);
+    }
+}

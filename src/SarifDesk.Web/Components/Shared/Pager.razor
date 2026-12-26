@@ -1,0 +1,45 @@
+@inject NavigationManager Navigation
+
+@if (TotalPages > 1)
+{
+    <nav class="pager" aria-label="Pagination">
+        @if (Page > 1)
+        {
+            <a class="btn btn-secondary" href="@PageUrl(Page - 1)">Previous</a>
+        }
+        else
+        {
+            <span class="pager-disabled">Previous</span>
+        }
+
+        <span class="pager-info">Page @Page of @TotalPages (@Total total)</span>
+
+        @if (Page < TotalPages)
+        {
+            <a class="btn btn-secondary" href="@PageUrl(Page + 1)">Next</a>
+        }
+        else
+        {
+            <span class="pager-disabled">Next</span>
+        }
+    </nav>
+}
+
+@code {
+    /// <summary>Current 1-based page number.</summary>
+    [Parameter, EditorRequired]
+    public int Page { get; set; }
+
+    /// <summary>Items per page.</summary>
+    [Parameter, EditorRequired]
+    public int PageSize { get; set; }
+
+    /// <summary>Total matching items across all pages.</summary>
+    [Parameter, EditorRequired]
+    public int Total { get; set; }
+
+    private int TotalPages => PageSize <= 0 ? 1 : Math.Max(1, (Total + PageSize - 1) / PageSize);
+
+    private string PageUrl(int targetPage) =>
+        Navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["page"] = targetPage <= 1 ? null : targetPage });
+}

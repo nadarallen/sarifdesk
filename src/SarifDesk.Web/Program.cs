@@ -50,6 +50,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 builder.Services.AddScoped<KeyService>();
 builder.Services.AddScoped<IngestService>();
+builder.Services.AddScoped<ProjectQueries>();
 builder.Services.AddScoped<FindingQueries>();
 builder.Services.AddScoped<DiffService>();
 builder.Services.AddScoped<TriageService>();
@@ -60,28 +61,7 @@ var app = builder.Build();
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
-app.UseStatusCodePages(async statusContext =>
-{
-    var http = statusContext.HttpContext;
-    var acceptsHtml = !http.Request.Path.StartsWithSegments("/api")
-        && http.Request.Headers.Accept.Any(static v => v is not null && v.Contains("text/html", StringComparison.OrdinalIgnoreCase));
-    if (!acceptsHtml)
-    {
-        await Results.Problem(statusCode: http.Response.StatusCode).ExecuteAsync(http);
-        return;
-    }
-
-    http.Response.ContentType = "text/html; charset=utf-8";
-    var code = http.Response.StatusCode;
-    var title = code switch
-    {
-        StatusCodes.Status404NotFound => "Not found",
-        StatusCodes.Status429TooManyRequests => "Too many requests",
-        _ => "Error",
-    };
-    await http.Response.WriteAsync(
-        $"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\" /><title>{code} {title}</title><link rel=\"stylesheet\" href=\"/app.css\" /></head><body><main class=\"container\"><h1>{code} {title}</h1><p><a href=\"/\">Back to dashboard</a></p></main></body></html>");
-});
+app.UseStatusCodePages(StatusCodePageHandler.HandleAsync);
 app.UseStaticFiles();
 // Before authentication, so a blocked client causes no key lookup.
 var authFailures = app.Services.GetRequiredService<AuthFailureLimiter>();

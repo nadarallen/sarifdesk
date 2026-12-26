@@ -1,0 +1,244 @@
+@page "/projects/{Slug}"
+@using SarifDesk.Core.Findings
+@using SarifDesk.Web.Api
+@using SarifDesk.Web.Application
+@inject ProjectQueries ProjectQueries
+@inject FindingQueries FindingQueries
+@inject NavigationManager Navigation
+
+@if (_project is not null && _findings is not null)
+{
+    <PageTitle>@_project.Name — sarifdesk</PageTitle>
+
+    <div class="page-header">
+        <div>
+            <h1>@_project.Name</h1>
+            <p class="muted">
+                <code>@_project.Slug</code>
+                @if (_project.LastRunAt is { } lastRun)
+                {
+                    <span> · Last run: <time datetime="@lastRun.ToString("O")">@lastRun.ToString("yyyy-MM-dd HH:mm") UTC</time></span>
+                }
+            </p>
+        </div>
+        <div class="status-counts">
+            <span><StatusBadge Status="FindingStatus.New" /> @_project.NewCount</span>
+            <span><StatusBadge Status="FindingStatus.Open" /> @_project.OpenCount</span>
+            <span><StatusBadge Status="FindingStatus.Regressed" /> @_project.RegressedCount</span>
+            <span><StatusBadge Status="FindingStatus.Fixed" /> @_project.FixedCount</span>
+        </div>
+    </div>
+
+    <form method="get" action="/projects/@_project.Slug" class="filter-form">
+        <div class="filter-field">
+            <label for="filter-status">Status</label>
+            <select id="filter-status" name="status">
+                <option value="">Any</option>
+                @foreach (var s in Enum.GetValues<FindingStatus>())
+                {
+                    <option value="@s" selected="@(_selectedStatuses.Contains(s))">@s</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="filter-triage">Triage</label>
+            <select id="filter-triage" name="triage">
+                <option value="">Any</option>
+                @foreach (var t in Enum.GetValues<TriageState>())
+                {
+                    <option value="@t" selected="@(_selectedTriage.Contains(t))">@t</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="filter-level">Level</label>
+            <select id="filter-level" name="level">
+                <option value="">Any</option>
+                @foreach (var l in Enum.GetValues<Level>())
+                {
+                    var label = l.ToString().ToLowerInvariant();
+                    <option value="@label" selected="@(_selectedLevels.Contains(l))">@label</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="filter-tool">Tool</label>
+            <select id="filter-tool" name="tool">
+                <option value="">Any</option>
+                @foreach (var tool in _project.Tools)
+                {
+                    <option value="@tool" selected="@(string.Equals(_selectedTool, tool, StringComparison.Ordinal))">@tool</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-field filter-search">
+            <label for="filter-q">Search</label>
+            <input id="filter-q" name="q" type="search" value="@_searchText" placeholder="Rule, title or path" maxlength="100" />
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn">Filter</button>
+            <a href="/projects/@_project.Slug" class="btn btn-secondary">Clear</a>
+        </div>
+    </form>
+
+    @if (_findings.Total == 0)
+    {
+        <div class="empty-state">
+            @if (HasActiveFilters)
+            {
+                <p>No findings match the current filters.</p>
+                <p><a href="/projects/@_project.Slug">Clear filters</a></p>
+            }
+            else
+            {
+                <p>No findings recorded for this project yet.</p>
+                <p>Upload a SARIF run to <code>POST /api/v1/projects/@_project.Slug/runs</code> to start triaging.</p>
+            }
+        </div>
+    }
+    else if (_findings.Items.Count == 0)
+    {
+        <div class="empty-state">
+            <p>No findings on page @_findings.Number.</p>
+            <p><a href="@FirstPageUrl()">Back to first page</a></p>
+        </div>
+    }
+    else
+    {
+        <table class="findings-table">
+            <thead>
+                <tr>
+                    <th>Level</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Triage</th>
+                    <th>Rule</th>
+                    <th>Title</th>
+                    <th>Location</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _findings.Items)
+                {
+                    <tr>
+                        <td><StatusBadge Level="item.Level" /></td>
+                        <td>@(item.SecuritySeverity is { } sev ? sev.ToString("0.0") : "—")</td>
+                        <td><StatusBadge Status="item.Status" /></td>
+                        <td>@item.Triage</td>
+                        <td class="wrap-cell"><code>@item.RuleId</code></td>
+                        <td class="wrap-cell"><a href="/findings/@item.Id">@item.Title</a></td>
+                        <td class="wrap-cell">
+                            @if (!string.IsNullOrEmpty(item.LocationUri))
+                            {
+                                <span>@item.LocationUri@(item.StartLine is { } line ? $":{line}" : string.Empty)</span>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <Pager Page="_findings.Number" PageSize="_findings.PageSize" Total="_findings.Total" />
+    }
+}
+
+@code {
+    private const int MaxSearchChars = 100;
+    private const int MaxToolChars = 255;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "status")]
+    public string[]? StatusParams { get; set; }
+
+    [SupplyParameterFromQuery(Name = "triage")]
+    public string[]? TriageParams { get; set; }
+
+    [SupplyParameterFromQuery(Name = "level")]
+    public string[]? LevelParams { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tool")]
+    public string? ToolParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? SearchParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public string? PageParam { get; set; }
+
+    private ProjectSummary? _project;
+    private Page<FindingSummary>? _findings;
+    private List<FindingStatus> _selectedStatuses = [];
+    private List<TriageState> _selectedTriage = [];
+    private List<Level> _selectedLevels = [];
+    private string? _selectedTool;
+    private string? _searchText;
+
+    private bool HasActiveFilters =>
+        _selectedStatuses.Count > 0
+        || _selectedTriage.Count > 0
+        || _selectedLevels.Count > 0
+        || _selectedTool is not null
+        || !string.IsNullOrEmpty(_searchText);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ct = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _project = await ProjectQueries.GetAsync(Slug, ct);
+        if (_project is null)
+        {
+            StatusCodePageHandler.SetNotFound(HttpContext, "Project not found.");
+            return;
+        }
+
+        _selectedStatuses = ParseEnums<FindingStatus>(StatusParams);
+        _selectedTriage = ParseEnums<TriageState>(TriageParams);
+        _selectedLevels = ParseEnums<Level>(LevelParams);
+        _selectedTool = ReadSafeText(ToolParam, MaxToolChars);
+        _searchText = ReadSafeText(SearchParam, MaxSearchChars);
+
+        var errors = new Dictionary<string, string[]>();
+        var paging = Paging.Read(PageParam, null, errors);
+        var filter = new FindingFilter(_selectedStatuses, _selectedTriage, _selectedLevels, _selectedTool, _searchText);
+        _findings = await FindingQueries.ListAsync(_project.Id, filter, paging, ct);
+    }
+
+    private string FirstPageUrl() =>
+        Navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { ["page"] = null });
+
+    private static List<T> ParseEnums<T>(string[]? values)
+        where T : struct, Enum
+    {
+        var names = Enum.GetNames<T>();
+        var parsed = new List<T>();
+        foreach (var value in values ?? [])
+        {
+            var name = names.FirstOrDefault(n => n.Equals(value, StringComparison.OrdinalIgnoreCase));
+            if (name is not null)
+            {
+                parsed.Add(Enum.Parse<T>(name));
+            }
+        }
+
+        return parsed;
+    }
+
+    private static string? ReadSafeText(string? value, int maxChars)
+    {
+        var errors = new Dictionary<string, string[]>();
+        return QueryText.Read("q", value, maxChars, errors);
+    }
+}

@@ -211,7 +211,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Login_ValidReadKey_SetsHttpOnlyStrictCookie`; `Login_IngestOnlyKey_Rejected`; `Login_WithoutAntiforgery_Rejected`; `Login_ExternalReturnUrl_RedirectsHome`; `Dashboard_Anonymous_RedirectsToLogin`; `Dashboard_KeyRevoked_SessionEnds`; `Login_SixthAttemptPerMinute_429`; `SafeLink_JavascriptUri_RendersSpan`; `BannedApis_SrcContainsNoMarkupStringOrHtmlRaw` (scans `src/**/*.razor` and `*.cs` text for `MarkupString` and `Html.Raw`).
 - Acceptance: `A-NET`.
 
-### [ ] M3-02 Projects page and findings page with filters
+### [x] M3-02 Projects page and findings page with filters
 - Requirements: FR-009, FR-010.
 - Files: `src/SarifDesk.Web/Components/Pages/Projects.razor`, `Pages/Project.razor`, `Shared/Pager.razor`, `Shared/StatusBadge.razor`, `tests/SarifDesk.Web.Tests/Dashboard/ProjectPagesTests.cs`.
 - Behaviour: pages call the same Application services as the API (no HTTP self-calls). Filters are a GET form with `[SupplyParameterFromQuery]`; invalid filter values are ignored, not errors. Shows counts per status, a table with level, severity, status, triage, rule, title, location text.
