@@ -17,6 +17,9 @@ public static class ScopePolicies
     /// <summary>Triage and create projects: scope <c>triage</c>.</summary>
     public const string Triage = "Triage";
 
+    /// <summary>Read-only Blazor dashboard: cookie scheme with scope <c>read</c> or <c>triage</c>.</summary>
+    public const string Dashboard = "Dashboard";
+
     /// <summary>Registers the API-key scheme and the three scope policies.</summary>
     public static IServiceCollection AddApiKeyAuth(this IServiceCollection services)
     {

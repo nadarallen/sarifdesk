@@ -1,0 +1,32 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@layout EmptyLayout
+
+<PageTitle>Sign in — sarifdesk</PageTitle>
+
+<section class="login-card">
+    <h1>Sign in to sarifdesk</h1>
+
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="alert-error" role="alert">Invalid key or insufficient scope.</div>
+    }
+
+    <form method="post" action="/session/login">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+        <div class="field">
+            <label for="api-key">API key</label>
+            <input id="api-key" name="key" type="password" autocomplete="off" required />
+        </div>
+        <button type="submit" class="btn">Sign in</button>
+    </form>
+</section>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Error { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+}

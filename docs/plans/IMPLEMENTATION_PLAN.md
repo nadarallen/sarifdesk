@@ -204,7 +204,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 
 # M3: Read-only Blazor dashboard (static SSR)
 
-### [ ] M3-01 Cookie login, layout, `SafeLink`, banned-markup test
+### [x] M3-01 Cookie login, layout, `SafeLink`, banned-markup test
 - Requirements: FR-010, SEC-003, SEC-006, SEC-010, SEC-011.
 - Files: `src/SarifDesk.Web/Components/App.razor`, `Routes.razor`, `Layout/*`, `Pages/Login.razor`, `Shared/SafeLink.razor`, `src/SarifDesk.Web/Auth/CookieSetup.cs`, `src/SarifDesk.Web/Program.cs`, `src/SarifDesk.Web/wwwroot/app.css`, `tests/SarifDesk.Web.Tests/Dashboard/LoginTests.cs`, `tests/SarifDesk.Web.Tests/Architecture/BannedApiTests.cs`.
 - Behaviour: `AddRazorComponents()` (no interactive render modes), `UseAntiforgery`, cookie scheme per SEC-010, login form posts a key, logout form posts; `returnUrl` must satisfy `Url.IsLocalUrl`. `SafeLink` renders `<a href>` only for absolute http(s) URIs, else `<span>`. Styles only from `app.css` (no inline `style` attributes, CSP).
