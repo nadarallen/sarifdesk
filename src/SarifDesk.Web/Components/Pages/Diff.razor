@@ -1,0 +1,265 @@
+@page "/projects/{Slug}/diff"
+@using SarifDesk.Web.Api
+@using SarifDesk.Web.Application
+@inject ProjectQueries ProjectQueries
+@inject DiffService DiffService
+
+@if (_project is not null)
+{
+    <PageTitle>Diff — @_project.Name — sarifdesk</PageTitle>
+
+    <div class="page-header">
+        <div>
+            <h1>Run diff — @_project.Name</h1>
+            <p class="muted"><a href="/projects/@_project.Slug">Back to @_project.Slug</a></p>
+        </div>
+    </div>
+
+    <form method="get" action="/projects/@_project.Slug/diff" class="filter-form">
+        <div class="filter-field">
+            <label for="diff-base">Base run</label>
+            <select id="diff-base" name="base">
+                <option value="">Select base run</option>
+                @foreach (var run in _runs)
+                {
+                    <option value="@run.Id" selected="@(_baseId == run.Id)">@FormatRunLabel(run)</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label for="diff-head">Head run</label>
+            <select id="diff-head" name="head">
+                <option value="">Select head run</option>
+                @foreach (var run in _runs)
+                {
+                    <option value="@run.Id" selected="@(_headId == run.Id)">@FormatRunLabel(run)</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn">Compare</button>
+        </div>
+    </form>
+
+    @if (_nothingChosen)
+    {
+        <div class="empty-state">
+            <p>Select a base run and a head run to compare.</p>
+            @if (_suggestedPair is { } pair)
+            {
+                <p>
+                    <a class="btn btn-secondary" href="/projects/@_project.Slug/diff?base=@pair.Older.Id&head=@pair.Newer.Id">
+                        Compare latest two @pair.Newer.ToolName runs
+                    </a>
+                </p>
+            }
+        </div>
+    }
+    else if (_invalidOrUnknown)
+    {
+        <div class="empty-state">
+            <p>One or both selected runs are not valid or were not found for this project.</p>
+        </div>
+    }
+    else if (_notComparable)
+    {
+        <div class="empty-state">
+            <p>These runs cannot be compared because they were produced by different tools.</p>
+        </div>
+    }
+    else if (_diff is not null)
+    {
+        <div class="diff-summary">
+            <span>Introduced: @_diff.Introduced.Total</span>
+            <span>Fixed: @_diff.Fixed.Total</span>
+            <span>Unchanged: @_diff.UnchangedCount</span>
+        </div>
+
+        <section>
+            <h2>Introduced (@_diff.Introduced.Total)</h2>
+            @if (_diff.Introduced.Items.Count == 0)
+            {
+                <p class="muted">No introduced findings on this page.</p>
+            }
+            else
+            {
+                <table class="findings-table">
+                    <thead>
+                        <tr>
+                            <th>Level</th>
+                            <th>Rule</th>
+                            <th>Title</th>
+                            <th>Location</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _diff.Introduced.Items)
+                        {
+                            <tr>
+                                <td><StatusBadge Level="item.Level" /></td>
+                                <td class="wrap-cell"><code>@item.RuleId</code></td>
+                                <td class="wrap-cell"><a href="/findings/@item.Id">@item.Title</a></td>
+                                <td class="wrap-cell">@(string.IsNullOrEmpty(item.LocationUri) ? "—" : item.LocationUri)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <section>
+            <h2>Fixed (@_diff.Fixed.Total)</h2>
+            @if (_diff.Fixed.Items.Count == 0)
+            {
+                <p class="muted">No fixed findings on this page.</p>
+            }
+            else
+            {
+                <table class="findings-table">
+                    <thead>
+                        <tr>
+                            <th>Level</th>
+                            <th>Rule</th>
+                            <th>Title</th>
+                            <th>Location</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _diff.Fixed.Items)
+                        {
+                            <tr>
+                                <td><StatusBadge Level="item.Level" /></td>
+                                <td class="wrap-cell"><code>@item.RuleId</code></td>
+                                <td class="wrap-cell"><a href="/findings/@item.Id">@item.Title</a></td>
+                                <td class="wrap-cell">@(string.IsNullOrEmpty(item.LocationUri) ? "—" : item.LocationUri)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <Pager Page="_paging.Number" PageSize="_paging.Size" Total="Math.Max(_diff.Introduced.Total, _diff.Fixed.Total)" />
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "base")]
+    public string? BaseParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "head")]
+    public string? HeadParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public string? PageParam { get; set; }
+
+    private ProjectSummary? _project;
+    private IReadOnlyList<RunDto> _runs = [];
+    private Guid? _baseId;
+    private Guid? _headId;
+    private bool _nothingChosen;
+    private bool _invalidOrUnknown;
+    private bool _notComparable;
+    private RunDiff? _diff;
+    private Paging _paging = new(1, 50);
+    private (RunDto Older, RunDto Newer)? _suggestedPair;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ct = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _project = await ProjectQueries.GetAsync(Slug, ct);
+        if (_project is null)
+        {
+            StatusCodePageHandler.SetNotFound(HttpContext, "Project not found.");
+            return;
+        }
+
+        _runs = (await ProjectQueries.ListRunsAsync(_project.Id, _project.Slug, null, new Paging(1, 50), ct)).Items;
+        _suggestedPair = FindNewestSameToolPair(_runs);
+
+        if (string.IsNullOrWhiteSpace(BaseParam) && string.IsNullOrWhiteSpace(HeadParam))
+        {
+            _nothingChosen = true;
+            return;
+        }
+
+        if (!Guid.TryParse(BaseParam, out var baseId) || !Guid.TryParse(HeadParam, out var headId))
+        {
+            _invalidOrUnknown = true;
+            return;
+        }
+
+        _baseId = baseId;
+        _headId = headId;
+
+        if (!await ProjectQueries.RunsBelongToProjectAsync(_project.Id, baseId, headId, ct))
+        {
+            _invalidOrUnknown = true;
+            return;
+        }
+
+        var errors = new Dictionary<string, string[]>();
+        _paging = Paging.Read(PageParam, null, errors);
+
+        var outcome = await DiffService.CompareAsync(baseId, headId, _paging, ct);
+        if (outcome.NotComparable)
+        {
+            _notComparable = true;
+            return;
+        }
+
+        if (outcome.Diff is null
+            || !string.Equals(outcome.Diff.Base.ProjectSlug, _project.Slug, StringComparison.Ordinal)
+            || !string.Equals(outcome.Diff.Head.ProjectSlug, _project.Slug, StringComparison.Ordinal))
+        {
+            _invalidOrUnknown = true;
+            return;
+        }
+
+        _diff = outcome.Diff;
+    }
+
+    private static (RunDto Older, RunDto Newer)? FindNewestSameToolPair(IReadOnlyList<RunDto> runs)
+    {
+        var seenByTool = new Dictionary<string, RunDto>(StringComparer.Ordinal);
+        foreach (var run in runs)
+        {
+            if (seenByTool.TryGetValue(run.ToolName, out var newer))
+            {
+                return (run, newer);
+            }
+
+            seenByTool[run.ToolName] = run;
+        }
+
+        return null;
+    }
+
+    private static string FormatRunLabel(RunDto run)
+    {
+        var parts = new List<string>
+        {
+            run.ToolName,
+            $"{run.CreatedAt:yyyy-MM-dd HH:mm} UTC",
+        };
+        if (!string.IsNullOrEmpty(run.Commit))
+        {
+            parts.Add(run.Commit.Length > 7 ? run.Commit[..7] : run.Commit);
+        }
+
+        if (!string.IsNullOrEmpty(run.Branch))
+        {
+            parts.Add(run.Branch);
+        }
+
+        return string.Join(" · ", parts);
+    }
+}

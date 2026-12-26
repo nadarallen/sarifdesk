@@ -1,0 +1,141 @@
+@page "/findings/{Id:guid}"
+@using SarifDesk.Web.Api
+@using SarifDesk.Web.Application
+@inject FindingQueries FindingQueries
+
+@if (_finding is not null)
+{
+    <PageTitle>@_finding.Title — sarifdesk</PageTitle>
+
+    <div class="page-header">
+        <div>
+            <h1>@_finding.Title</h1>
+            <p class="muted">
+                <code>@_finding.RuleId</code> · @_finding.ToolName
+            </p>
+        </div>
+        <div class="status-counts">
+            <StatusBadge Level="_finding.Level" />
+            <StatusBadge Status="_finding.Status" />
+        </div>
+    </div>
+
+    <dl class="detail-grid">
+        <div>
+            <dt>Location</dt>
+            <dd>@FormatLocation(_finding.LocationUri, _finding.StartLine, null)</dd>
+        </div>
+        <div>
+            <dt>Security severity</dt>
+            <dd>@(_finding.SecuritySeverity is { } sev ? sev.ToString("0.0") : "—")</dd>
+        </div>
+        <div>
+            <dt>Triage</dt>
+            <dd>@_finding.Triage@(_finding.TriagedAt is { } triagedAt ? $" ({triagedAt:yyyy-MM-dd HH:mm} UTC)" : string.Empty)</dd>
+        </div>
+        <div>
+            <dt>First seen</dt>
+            <dd><time datetime="@_finding.FirstSeenAt.ToString("O")">@_finding.FirstSeenAt.ToString("yyyy-MM-dd HH:mm") UTC</time></dd>
+        </div>
+        <div>
+            <dt>Last seen</dt>
+            <dd><time datetime="@_finding.LastSeenAt.ToString("O")">@_finding.LastSeenAt.ToString("yyyy-MM-dd HH:mm") UTC</time></dd>
+        </div>
+        <div>
+            <dt>Help</dt>
+            <dd>
+                @if (!string.IsNullOrEmpty(_finding.HelpUri))
+                {
+                    <SafeLink Href="@_finding.HelpUri" />
+                }
+                else
+                {
+                    <span class="muted">—</span>
+                }
+            </dd>
+        </div>
+    </dl>
+
+    @if (!string.IsNullOrEmpty(_finding.LatestMessage))
+    {
+        <section>
+            <h2>Message</h2>
+            <p class="finding-message">@_finding.LatestMessage</p>
+        </section>
+    }
+
+    @if (!string.IsNullOrEmpty(_finding.TriageNote))
+    {
+        <section>
+            <h2>Triage note</h2>
+            <p class="finding-message">@_finding.TriageNote</p>
+        </section>
+    }
+
+    <section>
+        <h2>Occurrences (@(_finding.Occurrences.Count >= 50 ? "latest 50" : _finding.Occurrences.Count.ToString()))</h2>
+        @if (_finding.Occurrences.Count == 0)
+        {
+            <p class="muted">No occurrences recorded.</p>
+        }
+        else
+        {
+            <table class="findings-table">
+                <thead>
+                    <tr>
+                        <th>Run time</th>
+                        <th>Level</th>
+                        <th>Location</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var occ in _finding.Occurrences)
+                    {
+                        <tr>
+                            <td><time datetime="@occ.RunCreatedAt.ToString("O")">@occ.RunCreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</time></td>
+                            <td><StatusBadge Level="occ.Level" /></td>
+                            <td class="wrap-cell">@FormatLocation(occ.LocationUri, occ.StartLine, occ.StartColumn)</td>
+                            <td class="wrap-cell"><span class="finding-message">@occ.Message</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private FindingDetail? _finding;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ct = HttpContext?.RequestAborted ?? CancellationToken.None;
+        _finding = await FindingQueries.GetAsync(Id, ct);
+        if (_finding is null)
+        {
+            StatusCodePageHandler.SetNotFound(HttpContext, "Finding not found.");
+        }
+    }
+
+    private static string FormatLocation(string? uri, int? line, int? column)
+    {
+        if (string.IsNullOrEmpty(uri))
+        {
+            return "—";
+        }
+
+        return (line, column) switch
+        {
+            ({ } l, { } c) => $"{uri}:{l}:{c}",
+            ({ } l, null) => $"{uri}:{l}",
+            _ => uri,
+        };
+    }
+}

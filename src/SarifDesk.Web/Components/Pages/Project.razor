@@ -26,6 +26,7 @@
             <span><StatusBadge Status="FindingStatus.Open" /> @_project.OpenCount</span>
             <span><StatusBadge Status="FindingStatus.Regressed" /> @_project.RegressedCount</span>
             <span><StatusBadge Status="FindingStatus.Fixed" /> @_project.FixedCount</span>
+            <a class="btn btn-secondary" href="/projects/@_project.Slug/diff">Diff runs</a>
         </div>
     </div>
 

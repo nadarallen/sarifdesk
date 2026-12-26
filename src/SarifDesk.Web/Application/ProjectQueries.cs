@@ -41,6 +41,24 @@ public sealed class ProjectQueries(SarifDeskDbContext db)
         return (await SummariseAsync([project], cancellationToken))[0];
     }
 
+    /// <summary>One page of a project's runs, newest first.</summary>
+    public async Task<Page<RunDto>> ListRunsAsync(
+        Guid projectId, string slug, string? toolName, Paging paging, CancellationToken cancellationToken)
+    {
+        var query = db.Runs.AsNoTracking()
+            .Where(r => r.ProjectId == projectId && (toolName == null || r.ToolName == toolName));
+        var total = await query.CountAsync(cancellationToken);
+        var runs = await query
+            .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.RunIndex)
+            .ThenByDescending(r => r.Id)
+            .Skip(paging.Skip)
+            .Take(paging.Size)
+            .ToListAsync(cancellationToken);
+        return new Page<RunDto>(
+            runs.Select(r => RunDto.From(r, slug)).ToList(), paging.Number, paging.Size, total);
+    }
+
     private async Task<List<ProjectSummary>> SummariseAsync(List<Project> projects, CancellationToken cancellationToken)
     {
         if (projects.Count == 0)
@@ -78,5 +96,15 @@ public sealed class ProjectQueries(SarifDeskDbContext db)
                 own.Count == 0 ? null : own.Max(t => t.LastRunAt).UtcDateTime,
                 own.Select(t => t.ToolName).Order(StringComparer.Ordinal).ToList());
         }).ToList();
+    }
+
+    /// <summary>Returns whether both run IDs belong to the given project.</summary>
+    public async Task<bool> RunsBelongToProjectAsync(Guid projectId, Guid baseId, Guid headId, CancellationToken cancellationToken)
+    {
+        var expected = baseId == headId ? 1 : 2;
+        var found = await db.Runs
+            .AsNoTracking()
+            .CountAsync(r => r.ProjectId == projectId && (r.Id == baseId || r.Id == headId), cancellationToken);
+        return found == expected;
     }
 }

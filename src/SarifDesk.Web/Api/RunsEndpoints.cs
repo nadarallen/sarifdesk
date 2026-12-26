@@ -79,6 +79,7 @@ public static partial class RunsEndpoints
     private static async Task<IResult> ListAsync(
         string slug,
         SarifDeskDbContext db,
+        ProjectQueries projectQueries,
         CancellationToken cancellationToken,
         string? tool = null,
         string? page = null,
@@ -97,14 +98,7 @@ public static partial class RunsEndpoints
             return Problems.Validation(errors);
         }
 
-        var query = db.Runs.AsNoTracking().Where(r => r.ProjectId == projectId && (toolName == null || r.ToolName == toolName));
-        var total = await query.CountAsync(cancellationToken);
-        var runs = await query
-            .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.RunIndex).ThenByDescending(r => r.Id)
-            .Skip(paging.Skip).Take(paging.Size)
-            .ToListAsync(cancellationToken);
-        return TypedResults.Ok(new Page<RunDto>(
-            runs.Select(r => RunDto.From(r, slug)).ToList(), paging.Number, paging.Size, total));
+        return TypedResults.Ok(await projectQueries.ListRunsAsync(projectId, slug, toolName, paging, cancellationToken));
     }
 
     private static async Task<IResult> TrendAsync(

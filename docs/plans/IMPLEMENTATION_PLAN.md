@@ -218,7 +218,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: `Projects_ListsSeededProjectsWithCounts`; `Project_FilterStatusNew_OnlyNewRows`; `Project_PageBeyondEnd_ShowsEmptyState`; `Project_UnknownSlug_Returns404Page`.
 - Acceptance: `A-NET`.
 
-### [ ] M3-03 Finding detail and run diff pages
+### [x] M3-03 Finding detail and run diff pages
 - Requirements: FR-006, FR-007, FR-010, SEC-003..006.
 - Files: `src/SarifDesk.Web/Components/Pages/Finding.razor`, `Pages/Diff.razor`, `tests/SarifDesk.Web.Tests/Dashboard/FindingAndDiffPagesTests.cs`.
 - Behaviour: finding detail shows message (preserving newlines with CSS `white-space: pre-wrap`), help link via `SafeLink`, location as text, triage state and note, occurrence history. Diff page has two run pickers (GET form) and the introduced/fixed lists.
