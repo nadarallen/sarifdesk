@@ -280,7 +280,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests (fake `HttpMessageHandler`, no real hookbastion): `Ingest_WithNewFindings_WritesOutboxRowInSameTransaction`; `Ingest_NoChanges_NoOutboxRow`; `Worker_Success_MarksSent`; `Worker_503_SchedulesRetryWithBackoff`; `Worker_SendsIdempotencyKeyAndBearer`; `Payload_MatchesSchemaV1_NoMessagesOrLocations`; `Worker_NotConfigured_NotRegistered`.
 - Acceptance: `A-MIG`.
 
-### [ ] M4-07 Final QA gate
+### [x] M4-07 Final QA gate
 - Requirements: all.
 - Files: `docs/progress/reviews/final-qa.md` (written by Claude's `qa-reviewer`), `docs/progress/TASKS.md`.
 - Behaviour: Antigravity updates TASKS.md Handoff and stops; the reviewer runs `A-DEMO`, checks every requirement ID against the coverage table below, and reviews security controls SEC-001..014.

@@ -3,14 +3,16 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** M4 on branch `t3/sarifdesk-m3` (local only, stacked on draft PR #2). M4-01 to M4-04 are built and reviewed; M4-05 is the user's.
-- **State:** M1 is on main. M2 (`t3/sarifdesk-m2`) is draft PR #2. M3 and M4-01..04 are committed locally on `t3/sarifdesk-m3`.
-- **Last verified state (2026-12-28):**
-  - At `fbad7cc`: `dotnet build -warnaserror` clean, 114 core and 187 web tests pass, format clean; the demo runs from an empty checkout with Docker, including sign-in over HTTP. Only docs changed after that.
-  - Review `docs/progress/reviews/m4-part1.md`: PASS, no findings.
-  - **UNVERIFIED:** the CI workflow on GitHub (nothing pushed).
-- **Next action:** M4 part 2 (performance check, final QA) and M4-05 (the user's `ruleId` filter).
+- **Goal right now:** close M4 on branch `t3/sarifdesk-m3` (stacked on draft PR #2). Everything except M4-05, which is the user's, is built and reviewed.
+- **State:** M1 is on main. M2 (`t3/sarifdesk-m2`) is draft PR #2. `t3/sarifdesk-m3` is pushed up to `a45269f`; later commits are local only.
+- **Last verified state (2026-12-28), at `e826902`:**
+  - `dotnet build -warnaserror` clean, 114 core and 187 web tests pass, format clean.
+  - Performance: `docs/progress/reviews/m4-performance.md`. NFR-004 is not confirmed on a GitHub runner.
+  - Final QA: `docs/progress/reviews/final-qa.md`, PASS, no findings. FR-009 stays partly met until M4-05.
+  - **UNVERIFIED:** the CI workflow on GitHub (no pull request for this branch).
+- **Next action:** the user writes M4-05 (`ruleId` filter) and confirms they can explain the code using LEARNING.md; then M4 can close.
 - **Follow-ups:**
+  - Run comparison takes about 1.1 s right after big uploads, until PostgreSQL refreshes its statistics (0.18 s after `ANALYZE`). Minor, not fixed.
   - Architect: `docs/ARCHITECTURE.md` §5.4, §6 and §7 are out of date after the QA fix-up (duplicate rule, failed scans, same-tool merge, non-unique `runs` content index, failed-auth limit). `docs/API_CONTRACTS.md` §1 and §3a are current.
   - The failed-auth limit counts a failure when the response is known, so a parallel burst already in flight is not stopped; clients behind one proxy share an address.
   - The `?ruleId=` filter is the user's M4-05 and was not written.
@@ -36,7 +38,7 @@ See `docs/plans/IMPLEMENTATION_PLAN.md` → Open decisions (D1 SDK install, D2 s
 | M1 | SARIF core (M1-01..06) | implementation (Antigravity) | per plan | done | t3/m1-sarif-core, QA PASS |
 | M2 | Persistence, auth, API (M2-01..05) | implementation (Claude Code; Antigravity quota exhausted) | per plan | review | t3/sarifdesk-m2: M2 built, awaiting QA |
 | M3 | Blazor dashboard (M3-01..04) | implementation (Antigravity) | per plan | done | t3/sarifdesk-m3 (stacked on M2), QA PASS |
-| M4 | Demo, README, LEARNING.md, final QA (M4-01..07) | implementation; M4-05 user | per plan | in progress | M4-01..04 done and reviewed; M4-05 user; M4-06, M4-07 open |
+| M4 | Demo, README, LEARNING.md, final QA (M4-01..07) | implementation; M4-05 user | per plan | in progress | M4-01..04 and M4-07 done, final QA PASS; M4-05 user; M4-06 skipped (D3 default) |
 
 Status values: todo · in progress · review · done · blocked · pending user approval
 
