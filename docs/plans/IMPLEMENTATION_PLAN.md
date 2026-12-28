@@ -253,7 +253,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Tests: none new; run the coverage parse script locally against a local coverage file.
 - Acceptance: `A-NET` and the local coverage check.
 
-### [ ] M4-03 README with screenshots, quickstart and security notes
+### [x] M4-03 README with screenshots, quickstart and security notes
 - Requirements: NFR-005, NFR-007, SEC-012.
 - Files: `README.md`, `docs/screenshots/*.png` (and optional `docs/screenshots/demo.gif`).
 - Behaviour: sections: pitch; screenshots (projects, findings with filters, finding detail, diff); quickstart (`cp .env.example .env`, set a password, `docker compose up -d --build`, `docker compose run --rm app seed-demo`, log in); uploading SARIF from Semgrep, Trivy, CodeQL and websec-audit (`curl` example from ARCHITECTURE §9); API summary linking `docs/API_CONTRACTS.md`; security model summary; "Why not DefectDojo or GitHub code scanning?"; limitations (subset only, fallback fingerprint limitation, not production-hardened); licence. Screenshots taken from the seeded demo at 1280×800; if the GIF cannot be recorded by Antigravity, leave a TODO line for the coordinator and say so in the report.
