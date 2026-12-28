@@ -246,7 +246,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 - Acceptance: `A-DEMO`.
 - DoD: image runs as non-root (`docker compose exec app id -u` ≠ 0, recorded); port bound to `127.0.0.1` only.
 
-### [ ] M4-02 CI hardening: coverage gate, docker build job
+### [x] M4-02 CI hardening: coverage gate, docker build job
 - Requirements: NFR-003, SEC-014.
 - Files: `.github/workflows/ci.yml`, `coverage.runsettings` (if needed).
 - Behaviour: fail CI if Core line coverage < 80 % (parse Cobertura XML with a short inline `python3` step; no new action); add a `docker` job that runs `docker build .` (no push).

@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -42,6 +43,44 @@ jobs:
           path: tests/**/TestResults/**/coverage.cobertura.xml
           if-no-files-found: error
 
+      - name: Check core coverage
+        run: |
+          python3 - <<'PY'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          files = glob.glob("tests/**/TestResults/**/coverage.cobertura.xml", recursive=True)
+          if not files:
+              print("No coverage.cobertura.xml files found.", file=sys.stderr)
+              sys.exit(1)
+
+          lines = {}
+          found_package = False
+          for path in files:
+              root = ET.parse(path).getroot()
+              for pkg in root.findall(".//package[@name='SarifDesk.Core']"):
+                  found_package = True
+                  for cls in pkg.findall(".//class"):
+                      filename = cls.get("filename", "")
+                      for line in cls.findall("./lines/line"):
+                          key = (filename, line.get("number"))
+                          hits = int(line.get("hits", "0"))
+                          lines[key] = lines.get(key, False) or (hits > 0)
+
+          if not found_package or not lines:
+              print("Package SarifDesk.Core not found in coverage reports.", file=sys.stderr)
+              sys.exit(1)
+
+          covered = sum(1 for v in lines.values() if v)
+          total = len(lines)
+          pct = 100.0 * covered / total
+          print(f"SarifDesk.Core line coverage: {pct:.2f}% ({covered}/{total})")
+          if pct < 80.0:
+              print("Core line coverage is below 80%.", file=sys.stderr)
+              sys.exit(1)
+          PY
+
       - name: Check vulnerable packages
         shell: bash
         run: |
@@ -51,3 +90,12 @@ jobs:
             echo "Vulnerable packages detected."
             exit 1
           fi
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build .
