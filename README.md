@@ -50,6 +50,8 @@ Semgrep, Trivy, CodeQL, and `websec-audit` are tested with small hand-written SA
 
 The REST API is documented in [docs/API_CONTRACTS.md](docs/API_CONTRACTS.md) and served at `/openapi/v1.json` (projects, runs, findings, triage, run diff, and trend under `/api/v1`).
 
+For a walkthrough of the C# and .NET 10 concepts used in this repository, see [docs/LEARNING.md](docs/LEARNING.md).
+
 Admin CLI commands (set `ConnectionStrings__SarifDesk` via environment variable or `dotnet user-secrets` when running outside Docker):
 
 ```bash

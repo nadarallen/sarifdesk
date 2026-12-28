@@ -3,12 +3,12 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** M3 (Blazor dashboard) on branch `t3/sarifdesk-m3`, stacked on M2 (draft PR #2, not merged); M3-01 to M3-04 built, awaiting M3 review.
-- **State:** M1 (`t3/m1-sarif-core`, QA PASS), M2 (`t3/sarifdesk-m2`, draft PR #2, not merged), and M3-01..04 (`t3/sarifdesk-m3`) are built.
-- **Last verified state (2026-12-26, M3-04):**
-  - `dotnet build --no-restore -m:1` -> 0 warnings, 0 errors
-  - **UNVERIFIED:** `dotnet test`, `dotnet format --verify-no-changes` (no Docker / sandboxed).
-- **Next action:** M3 QA review (`docs/progress/reviews/m3-qa.md`) and M3 exit gate. STOP before M4.
+- **Goal right now:** M4 (demo, CI, README, LEARNING.md) on branch `m3-20261226`; M3 done, M4-01 to M4-04 built, M4-05 is the user's.
+- **State:** M1 (`t3/m1-sarif-core`, QA PASS), M2 (`t3/sarifdesk-m2`), M3 (done), and M4-01..04 are built.
+- **Last verified state (2026-12-28, M4-04):**
+  - `wc -w docs/LEARNING.md` -> 4110 words.
+  - **UNVERIFIED:** `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` (sandboxed / no Docker).
+- **Next action:** M4-05 (the user's `ruleId` filter), then M4-07 (final QA gate).
 - **Follow-ups:**
   - Architect: `docs/ARCHITECTURE.md` §5.4, §6 and §7 are out of date after the QA fix-up (duplicate rule, failed scans, same-tool merge, non-unique `runs` content index, failed-auth limit). `docs/API_CONTRACTS.md` §1 and §3a are current.
   - The failed-auth limit counts a failure when the response is known, so a parallel burst already in flight is not stopped; clients behind one proxy share an address.
