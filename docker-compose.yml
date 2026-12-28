@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sarifdesk
+      POSTGRES_DB: sarifdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sarifdesk -d sarifdesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+    command: ["migrate"]
+    environment:
+      ConnectionStrings__SarifDesk: Host=db;Database=sarifdesk;Username=sarifdesk;Password=${POSTGRES_PASSWORD:?set it in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ConnectionStrings__SarifDesk: Host=db;Database=sarifdesk;Username=sarifdesk;Password=${POSTGRES_PASSWORD:?set it in .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  jaeger:
+    image: jaegertracing/jaeger:2
+    profiles:
+      - observability
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4317:4317"
+
+volumes:
+  pgdata:

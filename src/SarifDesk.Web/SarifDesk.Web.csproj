@@ -13,6 +13,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\tests\fixtures\sarif\demo\*.sarif" LinkBase="demo" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SarifDesk.Core\SarifDesk.Core.csproj" />
     <ProjectReference Include="..\SarifDesk.Data\SarifDesk.Data.csproj" />
   </ItemGroup>

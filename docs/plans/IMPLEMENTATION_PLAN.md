@@ -238,7 +238,7 @@ Estimated effort: M0 2 days, M1 3 days, M2 4 days, M3 3 days, M4 3 days ≈ 15 w
 
 # M4: Demo, documentation, interview readiness
 
-### [ ] M4-01 Dockerfile, compose and `seed-demo`
+### [x] M4-01 Dockerfile, compose and `seed-demo`
 - Requirements: FR-012, FR-013, NFR-005, NFR-009.
 - Files: `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `src/SarifDesk.Web/Cli/AdminCommands.cs` (`seed-demo`), `src/SarifDesk.Web/SarifDesk.Web.csproj` (embed or copy demo fixtures), `tests/SarifDesk.Web.Tests/Cli/SeedDemoTests.cs`, `.env.example`.
 - Behaviour: ARCHITECTURE §11. `seed-demo` is idempotent (second run creates no duplicate project or runs, prints a new key only if asked with `--new-key`).

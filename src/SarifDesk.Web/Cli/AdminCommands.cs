@@ -1,8 +1,10 @@
 using System.Data.Common;
 using System.Globalization;
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using SarifDesk.Core.Keys;
 using SarifDesk.Data;
+using SarifDesk.Data.Entities;
 using SarifDesk.Web.Application;
 
 namespace SarifDesk.Web.Cli;
@@ -23,6 +25,7 @@ public static class AdminCommands
           keys create --name <name> --scope <ingest|read|triage>[,...]
           keys list
           keys revoke <keyId>
+          seed-demo [--new-key]
         """;
 
     /// <summary>A first argument that is not a <c>--setting</c> means an admin command, not the web server.</summary>
@@ -61,7 +64,8 @@ public static class AdminCommands
             .AddSingleton(configuration)
             .AddSingleton(time)
             .AddSarifDeskData()
-            .AddScoped<KeyService>();
+            .AddScoped<KeyService>()
+            .AddScoped<IngestService>();
 
         try
         {
@@ -83,6 +87,8 @@ public static class AdminCommands
         ["keys", "list"] => ListAsync,
         ["keys", "revoke", var keyId] => (services, _, error) => RevokeAsync(services, keyId, error),
         ["keys", "create", .. var options] => ParseCreate(options),
+        ["seed-demo"] => (services, output, error) => SeedDemoAsync(services, newKey: false, output, error),
+        ["seed-demo", "--new-key"] => (services, output, error) => SeedDemoAsync(services, newKey: true, output, error),
         _ => null,
     };
 
@@ -145,6 +151,105 @@ public static class AdminCommands
 
         await error.WriteLineAsync("error: unknown key ID.");
         return Failure;
+    }
+
+    private static async Task<int> SeedDemoAsync(
+        IServiceProvider services, bool newKey, TextWriter output, TextWriter error)
+    {
+        var db = services.GetRequiredService<SarifDeskDbContext>();
+        var keys = services.GetRequiredService<KeyService>();
+        var ingest = services.GetRequiredService<IngestService>();
+        var time = services.GetRequiredService<TimeProvider>();
+
+        var project = await db.Projects.SingleOrDefaultAsync(p => p.Slug == "demo");
+        if (project is null)
+        {
+            project = new Project
+            {
+                Id = Guid.NewGuid(),
+                Slug = "demo",
+                Name = "Demo Project",
+                CreatedAt = time.GetUtcNow(),
+            };
+            db.Projects.Add(project);
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                db.Entry(project).State = EntityState.Detached;
+                project = await db.Projects.SingleAsync(p => p.Slug == "demo");
+            }
+        }
+
+        string[] resourceNames =
+        [
+            "SarifDesk.Web.demo.run1.sarif",
+            "SarifDesk.Web.demo.run2.sarif",
+            "SarifDesk.Web.demo.run3.sarif",
+        ];
+
+        var existingHashes = await db.Runs
+            .Where(r => r.ProjectId == project.Id)
+            .Select(r => r.ContentSha256)
+            .ToListAsync();
+
+        var existingSet = new HashSet<string>(existingHashes, StringComparer.Ordinal);
+        var anyMissing = false;
+        var assembly = typeof(AdminCommands).Assembly;
+
+        var ingestKeyId = await db.ApiKeys
+            .Where(k => k.Name == "demo-ingest" && k.RevokedAt == null)
+            .Select(k => k.Id)
+            .FirstOrDefaultAsync();
+
+        for (var i = 0; i < resourceNames.Length; i++)
+        {
+            await using var stream = assembly.GetManifestResourceStream(resourceNames[i]);
+            if (stream is null)
+            {
+                await error.WriteLineAsync($"error: missing embedded demo fixture '{resourceNames[i]}'.");
+                return Failure;
+            }
+
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var bytes = ms.ToArray();
+            var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+
+            if (existingSet.Contains(hash))
+            {
+                continue;
+            }
+
+            anyMissing = true;
+            if (ingestKeyId == Guid.Empty)
+            {
+                _ = await keys.CreateAsync("demo-ingest", KeyScope.Ingest);
+                ingestKeyId = await db.ApiKeys
+                    .Where(k => k.Name == "demo-ingest" && k.RevokedAt == null)
+                    .Select(k => k.Id)
+                    .FirstAsync();
+            }
+
+            var commit = $"demo00{i + 1}";
+            await ingest.IngestAsync(new IngestRequest(project.Id, bytes, commit, "main", ingestKeyId), CancellationToken.None);
+        }
+
+        if (!anyMissing)
+        {
+            await output.WriteLineAsync("Demo data is already seeded. Run 'seed-demo --new-key' to create a new read key.");
+            if (newKey)
+            {
+                await output.WriteLineAsync(await keys.CreateAsync("demo-read", KeyScope.Read));
+            }
+
+            return Success;
+        }
+
+        await output.WriteLineAsync(await keys.CreateAsync("demo-read", KeyScope.Read));
+        return Success;
     }
 
     private static string Format(DateTimeOffset? value) =>
