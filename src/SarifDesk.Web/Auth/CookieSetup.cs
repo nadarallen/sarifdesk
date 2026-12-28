@@ -13,13 +13,28 @@ public static class CookieSetup
     /// <summary>Cookie authentication scheme name.</summary>
     public const string SchemeName = CookieAuthenticationDefaults.AuthenticationScheme;
 
+    private static readonly Action<ILogger, Exception?> LogInsecureCookies = LoggerMessage.Define(
+        LogLevel.Warning,
+        new EventId(1, "InsecureCookiesEnabled"),
+        "SarifDesk:AllowInsecureCookies is enabled; login and antiforgery cookies are not marked Secure. Use only for local HTTP demos, never on a server.");
+
+    /// <summary>Logs a startup warning when insecure cookies are enabled.</summary>
+    public static void LogWarningInsecureCookies(this ILogger logger) => LogInsecureCookies(logger, null);
+
     /// <summary>
     /// Registers the dashboard cookie scheme, the <see cref="ScopePolicies.Dashboard"/> policy,
     /// and strict antiforgery cookies.
     /// </summary>
-    public static IServiceCollection AddDashboardAuth(this IServiceCollection services, IHostEnvironment environment)
+    public static IServiceCollection AddDashboardAuth(
+        this IServiceCollection services,
+        IHostEnvironment environment,
+        IConfiguration configuration)
     {
-        var alwaysSecure = !environment.IsDevelopment();
+        var allowInsecure = string.Equals(
+            configuration["SarifDesk:AllowInsecureCookies"],
+            "true",
+            StringComparison.Ordinal);
+        var alwaysSecure = !environment.IsDevelopment() && !allowInsecure;
         var securePolicy = alwaysSecure ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
 
         services.AddAuthentication()

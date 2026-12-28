@@ -49,6 +49,9 @@ Integration tests start PostgreSQL with Testcontainers, so Docker must be runnin
   `X-Forwarded-For` is ignored.
 - Migration `0002_AllowReingestOfOlderUploads` is one-way once data has been re-ingested: its Down step
   restores a unique index that the repeated uploads violate, so it fails.
+- `SarifDesk:AllowInsecureCookies` (`SarifDesk__AllowInsecureCookies`): set to `true` only for a local
+  demo over plain HTTP (such as `docker-compose.yml`, where the port is bound to `127.0.0.1`). Never
+  set it on a server.
 
 ## Licence
 

@@ -30,6 +30,8 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       ConnectionStrings__SarifDesk: Host=db;Database=sarifdesk;Username=sarifdesk;Password=${POSTGRES_PASSWORD:?set it in .env}
+      # Local demo over plain HTTP (port bound to 127.0.0.1 only); never set this on a server.
+      SarifDesk__AllowInsecureCookies: "true"
     depends_on:
       migrate:
         condition: service_completed_successfully

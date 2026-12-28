@@ -32,7 +32,7 @@ builder.Services.AddHealthChecks()
         customTestQuery: async (db, ct) =>
             await db.Database.CanConnectAsync(ct) && !(await db.Database.GetPendingMigrationsAsync(ct)).Any());
 builder.Services.AddApiKeyAuth();
-builder.Services.AddDashboardAuth(builder.Environment);
+builder.Services.AddDashboardAuth(builder.Environment, builder.Configuration);
 builder.Services.AddRazorComponents();
 builder.Services.AddSarifDeskRateLimiting();
 builder.Services.AddSingleton<AuthFailureLimiter>();
@@ -58,6 +58,11 @@ builder.Services.AddSarifDeskOpenApi();
 builder.AddSarifDeskTelemetry();
 
 var app = builder.Build();
+
+if (string.Equals(app.Configuration["SarifDesk:AllowInsecureCookies"], "true", StringComparison.Ordinal))
+{
+    app.Logger.LogWarningInsecureCookies();
+}
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();

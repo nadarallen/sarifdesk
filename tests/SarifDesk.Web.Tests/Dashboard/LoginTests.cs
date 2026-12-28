@@ -338,6 +338,103 @@ public sealed partial class LoginTests(PostgresFixture postgres) : IClassFixture
         Assert.Equal("<span>Click me</span>", html);
     }
 
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Production_DefaultCookies_AreSecureWithHostPrefixAndLoginWorksOverHttps()
+    {
+        await using var factory = new SarifDeskFactory(
+            postgres.ConnectionString,
+            new Dictionary<string, string> { ["environment"] = "Production" });
+        var key = await factory.CreateKeyAsync(KeyScope.Read);
+        using var client = factory.CreateClient(HttpsNoRedirect());
+
+        var (token, afCookies) = await GetLoginFormAsync(client);
+        var afCookie = Assert.Single(afCookies);
+        Assert.StartsWith("__Host-sarifdesk-af=", afCookie, StringComparison.Ordinal);
+        Assert.Contains("secure", afCookie, StringComparison.OrdinalIgnoreCase);
+
+        using var loginRequest = BuildLoginPost(key, token, afCookies);
+        var loginResponse = await client.SendAsync(loginRequest, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, loginResponse.StatusCode);
+
+        var authCookies = loginResponse.Headers.GetValues("Set-Cookie").ToList();
+        var authCookie = Assert.Single(authCookies, c => c.StartsWith("__Host-sarifdesk=", StringComparison.Ordinal));
+        Assert.Contains("secure", authCookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Production_AllowInsecureCookiesTrue_AllowsHttpLoginPageAndSignOut()
+    {
+        await using var factory = new SarifDeskFactory(
+            postgres.ConnectionString,
+            new Dictionary<string, string>
+            {
+                ["environment"] = "Production",
+                ["SarifDesk:AllowInsecureCookies"] = "true",
+            });
+        var key = await factory.CreateKeyAsync(KeyScope.Read);
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("http://localhost"),
+            AllowAutoRedirect = false,
+        });
+
+        var (token, afCookies) = await GetLoginFormAsync(client);
+        var afCookie = Assert.Single(afCookies);
+        Assert.StartsWith("sarifdesk-af=", afCookie, StringComparison.Ordinal);
+
+        using var loginRequest = BuildLoginPost(key, token, afCookies);
+        var loginResponse = await client.SendAsync(loginRequest, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, loginResponse.StatusCode);
+
+        var authCookies = loginResponse.Headers.GetValues("Set-Cookie").ToList();
+        var authCookie = Assert.Single(authCookies, c => c.StartsWith("sarifdesk=", StringComparison.Ordinal));
+
+        using var pageRequest = new HttpRequestMessage(HttpMethod.Get, "/");
+        pageRequest.Headers.Add("Cookie", authCookie.Split(';', 2)[0]);
+        var pageResponse = await client.SendAsync(pageRequest, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, pageResponse.StatusCode);
+
+        var pageHtml = await pageResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var pageToken = ExtractAntiforgeryToken(pageHtml);
+        var pageAfCookies = pageResponse.Headers.TryGetValues("Set-Cookie", out var setCookies)
+            ? setCookies
+            : afCookies;
+
+        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/session/logout")
+        {
+            Content = new FormUrlEncodedContent([new KeyValuePair<string, string>("__RequestVerificationToken", pageToken)]),
+        };
+        logoutRequest.Headers.Add("Cookie", authCookie.Split(';', 2)[0]);
+        foreach (var c in pageAfCookies)
+        {
+            logoutRequest.Headers.Add("Cookie", c.Split(';', 2)[0]);
+        }
+
+        var logoutResponse = await client.SendAsync(logoutRequest, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, logoutResponse.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Production_AllowInsecureCookiesYes_LeavesSettingOff()
+    {
+        await using var factory = new SarifDeskFactory(
+            postgres.ConnectionString,
+            new Dictionary<string, string>
+            {
+                ["environment"] = "Production",
+                ["SarifDesk:AllowInsecureCookies"] = "yes",
+            });
+        using var client = factory.CreateClient(HttpsNoRedirect());
+
+        var (_, afCookies) = await GetLoginFormAsync(client);
+        var afCookie = Assert.Single(afCookies);
+        Assert.StartsWith("__Host-sarifdesk-af=", afCookie, StringComparison.Ordinal);
+        Assert.Contains("secure", afCookie, StringComparison.OrdinalIgnoreCase);
+    }
+
     [GeneratedRegex(@"name=""__RequestVerificationToken""[^>]*value=""([^""]+)""")]
     private static partial Regex AntiforgeryTokenRegex();
 }
