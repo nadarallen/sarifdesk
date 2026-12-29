@@ -81,6 +81,20 @@ public sealed class HostBaselineTests(WebApplicationFactory<Program> factory) : 
     }
 
     [Fact]
+    public void Telemetry_ReportsTheServiceName()
+    {
+        BaseProvider[] providers =
+        [
+            factory.Services.GetRequiredService<TracerProvider>(),
+            factory.Services.GetRequiredService<MeterProvider>(),
+        ];
+
+        Assert.All(providers, provider => Assert.Contains(
+            new KeyValuePair<string, object>("service.name", "SarifDesk"),
+            provider.GetResource().Attributes));
+    }
+
+    [Fact]
     public void Telemetry_NoOtlpEndpoint_DoesNotRegisterExporter()
     {
         using var noOtlpFactory = factory.WithWebHostBuilder(builder =>
