@@ -289,6 +289,38 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
         Assert.DoesNotContain(".breadcrumb li + li::before", css, StringComparison.Ordinal);
     }
 
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Finding_TwoRunsFiveSecondsApart_ShowsTwoDifferentTimesAndNeverSameRun()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var factory = new SarifDeskFactory(postgres.ConnectionString);
+        var key = await factory.CreateProjectAsync("occ-5s-proj");
+        var api = factory.CreateClientWithKey(key);
+
+        var bytes1 = Sarif.Log(Sarif.Run("T", [Sarif.Result("R1", "fp-occ", "msg 1")]));
+        using var upload1 = await api.UploadAsync("occ-5s-proj", bytes1);
+        upload1.EnsureSuccessStatusCode();
+
+        factory.Time.Advance(TimeSpan.FromSeconds(5));
+
+        var bytes2 = Sarif.Log(Sarif.Run("T", [Sarif.Result("R1", "fp-occ", "msg 2")]));
+        using var upload2 = await api.UploadAsync("occ-5s-proj", bytes2);
+        upload2.EnsureSuccessStatusCode();
+
+        var findingId = await GetFindingIdAsync(api, "occ-5s-proj");
+        var client = await CreateLoggedInClientAsync(factory, key);
+        var response = await client.GetAsync($"/findings/{findingId}", ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync(ct);
+        Assert.DoesNotContain("Same run", html, StringComparison.Ordinal);
+
+        var timeMatches = Regex.Matches(html, @"<time datetime=""[^""]+"">(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC)</time>");
+        var occTimes = timeMatches.Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal).ToList();
+        Assert.True(occTimes.Count >= 2, "Expected two different occurrence times.");
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
     private static partial Regex AntiforgeryTokenRegex();
 }

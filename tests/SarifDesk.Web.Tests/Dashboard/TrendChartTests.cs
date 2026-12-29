@@ -116,6 +116,20 @@ public sealed class TrendChartTests(PostgresFixture postgres) : IClassFixture<Po
     }
 
     [Fact]
+    public void TrendChartGeometry_ThreeTicks_LabelPositionsEqualTickLinesInPercent()
+    {
+        var geometry = TrendChartGeometry.From([MakePoint(1, total: 4, @new: 1, @fixed: 0)]);
+
+        Assert.Equal(3, geometry.YTicks.Count);
+        foreach (var tick in geometry.YTicks)
+        {
+            var lineY = double.Parse(tick.YText, CultureInfo.InvariantCulture);
+            var expectedPercent = $"{TrendChartGeometry.Fmt(lineY / TrendChartGeometry.Height * 100.0)}%";
+            Assert.Equal(expectedPercent, tick.YPercentText);
+        }
+    }
+
+    [Fact]
     [Trait("Category", "Integration")]
     public async Task TrendChart_RendersSvgWithTitle()
     {

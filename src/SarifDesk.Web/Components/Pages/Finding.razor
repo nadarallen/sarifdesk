@@ -100,26 +100,16 @@
                     </tr>
                 </thead>
                 <tbody role="rowgroup">
-                    @{
-                        string? prevRunTime = null;
-                    }
                     @for (var i = 0; i < _finding.Occurrences.Count; i++)
                     {
                         var occ = _finding.Occurrences[i];
-                        var runTime = occ.RunCreatedAt.ToString("yyyy-MM-dd HH:mm");
-                        var showTime = !string.Equals(runTime, prevRunTime, StringComparison.Ordinal);
-                        prevRunTime = runTime;
+                        var runTime = occ.RunCreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
+                        var shortRunId = occ.RunId.ToString("N")[..8];
                         <tr role="row">
                             <td role="cell" data-label="Run time">
                                 <span class="run-time-cell">
-                                    @if (showTime)
-                                    {
-                                        <time datetime="@occ.RunCreatedAt.ToString("O")">@runTime UTC</time>
-                                    }
-                                    else
-                                    {
-                                        <span class="muted">Same run</span>
-                                    }
+                                    <time datetime="@occ.RunCreatedAt.ToString("O")">@runTime UTC</time>
+                                    <code class="muted">@shortRunId</code>
                                     @if (i == 0)
                                     {
                                         <span class="badge badge-status-new">latest</span>

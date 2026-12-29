@@ -662,20 +662,18 @@ a {
 
 .trend-chart-frame {
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   gap: 0.5rem;
 }
 
 .trend-y-labels {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-bottom: 1.5rem;
-  font-size: 0.75rem;
-  color: var(--muted);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  width: 2.25rem;
+  height: 220px;
   flex-shrink: 0;
+  overflow: visible;
+  fill: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .trend-plot-area {
@@ -688,6 +686,7 @@ a {
   justify-content: space-between;
   gap: 0.5rem;
   margin-top: 0.25rem;
+  padding-inline: 2% 3.33%;
   font-size: 0.75rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;

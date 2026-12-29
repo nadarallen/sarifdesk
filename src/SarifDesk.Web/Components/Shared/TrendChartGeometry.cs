@@ -13,7 +13,7 @@ public sealed class TrendChartGeometry
     /// <summary>SVG viewBox height.</summary>
     public const int Height = 220;
     /// <summary>Left plot margin.</summary>
-    public const double Left = 48;
+    public const double Left = 12;
     /// <summary>Right plot margin.</summary>
     public const double Right = 20;
     /// <summary>Top plot margin.</summary>
@@ -165,15 +165,15 @@ public sealed class TrendChartGeometry
         var bottomY = Top + PlotHeight;
         if (maxVal <= 0)
         {
-            return [new YAxisTick(0, Fmt(bottomY))];
+            return [MakeTick(0, bottomY)];
         }
 
         if (maxVal == 1)
         {
             return
             [
-                new YAxisTick(0, Fmt(bottomY)),
-                new YAxisTick(1, Fmt(Top)),
+                MakeTick(0, bottomY),
+                MakeTick(1, Top),
             ];
         }
 
@@ -181,11 +181,14 @@ public sealed class TrendChartGeometry
         var midY = Top + PlotHeight - ((double)mid / maxVal * PlotHeight);
         return
         [
-            new YAxisTick(0, Fmt(bottomY)),
-            new YAxisTick(mid, Fmt(midY)),
-            new YAxisTick(maxVal, Fmt(Top)),
+            MakeTick(0, bottomY),
+            MakeTick(mid, midY),
+            MakeTick(maxVal, Top),
         ];
     }
+
+    private static YAxisTick MakeTick(int value, double y) =>
+        new(value, Fmt(y), $"{Fmt(y / Height * 100.0)}%");
 
     /// <summary>A 2D point in SVG coordinates formatted with invariant culture.</summary>
     public sealed record ChartPoint(double X, double Y)
@@ -198,6 +201,6 @@ public sealed class TrendChartGeometry
         public string Pair => $"{XText},{YText}";
     }
 
-    /// <summary>A whole-number Y-axis tick and its SVG Y coordinate.</summary>
-    public sealed record YAxisTick(int Value, string YText);
+    /// <summary>A whole-number Y-axis tick, its SVG Y coordinate, and its percentage Y position.</summary>
+    public sealed record YAxisTick(int Value, string YText, string YPercentText);
 }

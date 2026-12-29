@@ -30,12 +30,12 @@
         </ul>
 
         <div class="trend-chart-frame">
-            <div class="trend-y-labels" aria-hidden="true">
-                @for (var i = g.YTicks.Count - 1; i >= 0; i--)
+            <svg class="trend-y-labels" aria-hidden="true">
+                @foreach (var tick in g.YTicks)
                 {
-                    <span>@g.YTicks[i].Value</span>
+                    <svg:text x="100%" y="@tick.YPercentText" dominant-baseline="middle" text-anchor="end">@tick.Value</svg:text>
                 }
-            </div>
+            </svg>
             <div class="trend-plot-area">
                 <svg role="img"
                      viewBox="@g.ViewBox"
