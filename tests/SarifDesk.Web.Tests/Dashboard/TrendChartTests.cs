@@ -187,6 +187,9 @@ public sealed class TrendChartTests(PostgresFixture postgres) : IClassFixture<Po
         var html = await response.Content.ReadAsStringAsync(ct);
 
         Assert.Contains("<svg", html, StringComparison.Ordinal);
+        Assert.Contains("preserveAspectRatio=\"none\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"trend-y-labels\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"trend-x-labels\"", html, StringComparison.Ordinal);
         Assert.Contains("role=\"img\"", html, StringComparison.Ordinal);
         Assert.Contains("<title id=\"trend-title\">", html, StringComparison.Ordinal);
         Assert.Contains("Findings trend for trend-scanner", html, StringComparison.Ordinal);

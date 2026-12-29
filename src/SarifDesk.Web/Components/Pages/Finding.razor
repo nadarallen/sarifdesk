@@ -111,18 +111,20 @@
                         prevRunTime = runTime;
                         <tr role="row">
                             <td role="cell" data-label="Run time">
-                                @if (showTime)
-                                {
-                                    <time datetime="@occ.RunCreatedAt.ToString("O")">@runTime UTC</time>
-                                }
-                                else
-                                {
-                                    <span class="muted">Same run</span>
-                                }
-                                @if (i == 0)
-                                {
-                                    <span class="badge badge-status-new">latest</span>
-                                }
+                                <span class="run-time-cell">
+                                    @if (showTime)
+                                    {
+                                        <time datetime="@occ.RunCreatedAt.ToString("O")">@runTime UTC</time>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">Same run</span>
+                                    }
+                                    @if (i == 0)
+                                    {
+                                        <span class="badge badge-status-new">latest</span>
+                                    }
+                                </span>
                             </td>
                             <td role="cell" data-label="Level"><StatusBadge Level="occ.Level" /></td>
                             <td role="cell" data-label="Location" class="wrap-cell"><PathLocation Uri="@occ.LocationUri" Line="occ.StartLine" Column="occ.StartColumn" /></td>
@@ -153,20 +155,5 @@
         {
             StatusCodePageHandler.SetNotFound(HttpContext, "Finding not found.");
         }
-    }
-
-    private static string FormatLocation(string? uri, int? line, int? column)
-    {
-        if (string.IsNullOrEmpty(uri))
-        {
-            return "—";
-        }
-
-        return (line, column) switch
-        {
-            ({ } l, { } c) => $"{uri}:{l}:{c}",
-            ({ } l, null) => $"{uri}:{l}",
-            _ => uri,
-        };
     }
 }

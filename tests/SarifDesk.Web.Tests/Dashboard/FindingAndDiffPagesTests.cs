@@ -271,6 +271,22 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
         var response = await client.GetAsync($"/findings/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("class=\"site-mark\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"header-inner\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"container\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AppCss_BreadcrumbSeparator_StaysWithPrecedingItem()
+    {
+        await using var factory = new SarifDeskFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        var css = await client.GetStringAsync("/app.css", TestContext.Current.CancellationToken);
+
+        Assert.Contains(".breadcrumb li:not(:last-child)::after", css, StringComparison.Ordinal);
+        Assert.DoesNotContain(".breadcrumb li + li::before", css, StringComparison.Ordinal);
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
