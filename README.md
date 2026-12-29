@@ -14,6 +14,28 @@ A self-hosted SARIF 2.1.0 findings-triage service built with ASP.NET Core 10, EF
 
 ![Sign-in page prompting for an API key](docs/screenshots/sign-in.png)
 
+The pages follow the system's light or dark setting and fit phones:
+
+![Demo Project page in dark mode with counts, findings table and trend chart](docs/screenshots/project-dark.png)
+
+![Projects, project, finding and run diff pages on a phone, in light and dark mode](docs/screenshots/phones.png)
+
+*All pictures show the made-up data that `seed-demo` loads.*
+
+## Features
+
+- **Projects**: findings are kept per project, each with a short name for its address.
+- **SARIF 2.1.0 upload** from CI with optional commit and branch. Each tool run in the file becomes one run.
+- **Stable fingerprints**: the same issue in later runs stays one finding.
+- **Lifecycle**: every finding is `New`, `Open`, `Fixed` or `Regressed`, worked out again on each upload.
+- **History**: each finding lists the runs it appeared in, with level, location and message.
+- **Run diff**: compare two runs of a tool and see what was introduced, fixed or left unchanged.
+- **Triage through the API**: mark a finding `Confirmed`, `AcceptedRisk` or `FalsePositive` and add a note. The web pages are read-only.
+- **Search and filters** by status, triage, level, tool and text, with paging.
+- **Trend chart** of the last 30 runs, with the same numbers as a table.
+- **Safe to repeat**: uploading the latest file again creates nothing new.
+- **Admin commands** for migrations, API keys and demo data, and an OpenAPI document.
+
 ## Quickstart
 
 Start from a fresh clone with Docker:
@@ -88,7 +110,8 @@ dotnet test
 dotnet format --verify-no-changes
 ```
 
-Integration tests start PostgreSQL with Testcontainers, so Docker must be running.
+There are 114 unit tests (`tests/SarifDesk.Core.Tests`) and 195 web, API and database tests
+(`tests/SarifDesk.Web.Tests`). Integration tests start PostgreSQL with Testcontainers, so Docker must be running.
 
 ## Licence
 
