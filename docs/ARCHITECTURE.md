@@ -237,7 +237,7 @@ Authentication schemes:
 ## 8. Observability
 - `ActivitySource("SarifDesk")` spans: `sarif.parse`, `sarif.ingest` (tags: `sarifdesk.tool`, `sarifdesk.results`, never message text).
 - `Meter("SarifDesk")`: counter `sarifdesk.ingest.results` (tag `outcome`=new|fixed|regressed|unchanged), histogram `sarifdesk.ingest.duration` (s), counter `sarifdesk.ingest.rejected` (tag `reason`).
-- ASP.NET Core instrumentation; logs through `ILogger` with the OTel logging provider. Exporter OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; compose has an optional `observability` profile with `jaegertracing/jaeger:2` (free, local).
+- ASP.NET Core instrumentation; logs through `ILogger` with the OTel logging provider. Exporter OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; compose has an optional `observability` profile with `jaegertracing/jaeger:2.23.0` (free, local).
 - `/health/live` (process up), `/health/ready` (DB reachable and no pending migrations). Both anonymous, no detail in the body.
 
 ## 9. Integration with other projects
