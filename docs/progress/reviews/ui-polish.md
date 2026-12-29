@@ -30,9 +30,7 @@ No `MarkupString` or `Html.Raw` usage found; untrusted SARIF URIs are routed thr
 
 ## Second look
 
-Verdict: PASS
-
-### Previous findings verified
+Previous findings verified:
 1. `src/SarifDesk.Web/Components/Pages/Finding.razor:140-159`: Unused `FormatLocation` method has been removed.
 2. `src/SarifDesk.Web/Components/Shared/TrendChart.razor:81-99`: Trend table now uses `class="data-table findings-table"`, `class="num-col"` on `Open`/`New`/`Fixed` `<th>`/`<td>`, and `data-label` on all `<td>` cells.
 3. `src/SarifDesk.Web/wwwroot/app.css:824-834`: `.filter-details > summary` and `.trend-table-details summary` now have `min-height: 44px` inside `@media (max-width: 40rem)`.
@@ -43,3 +41,13 @@ Verdict: PASS
 - **Order & controls**: Mobile `@media (max-width: 40rem)` stacks table rows as cards with `.cell-title { order: -1; }`; controls use visible labels or `aria-label` (e.g., `Trend data table`, `Breadcrumb`).
 - **Tests**: `TrendChartTests`, `ProjectPagesTests`, `FindingAndDiffPagesTests`, and `LoginTests` assert specific HTML/CSS/status outcomes rather than tautologies.
 - **Unverified**: `dotnet test` (blocked by NuGet/Docker in sandbox), live browser rendering. `dotnet build --no-restore -m:1` succeeded (0 warnings, 0 errors).
+
+## Last look
+
+Verdict: PASS
+
+- **Run IDs & occurrences (`Finding.razor:102-117`)**: Each row renders `RunCreatedAt` and `shortRunId` (`RunId.ToString("N")[^8..]`); only `i == 0` receives the `latest` badge, including with 1, 2, many, or equal-time occurrences.
+- **Trend chart labels & dates (`TrendChart.razor:35-73`, `TrendChartGeometry.cs:162-189`, `app.css:669-693`)**: `YTicks` map `y / Height * 100%` matching `220px` SVG height for single-point, all-zero (`maxVal == 0`), and large values (`overflow: visible`); `.trend-x-labels` uses `padding-inline: 2% 3.33%` matching `Left = 12` and `Right = 20` of `Width = 600`.
+- **SARIF encoding**: All SARIF-derived fields use Razor `@` encoding, `PathLocation`, or `SafeLink`; no `MarkupString` or `Html.Raw`.
+- **Open findings**: All 3 prior findings remain resolved.
+- **Unverified**: `dotnet test` (blocked by NuGet/Docker in sandbox), live browser rendering.
