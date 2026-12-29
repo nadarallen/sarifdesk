@@ -13,13 +13,13 @@ public sealed class TrendChartGeometry
     /// <summary>SVG viewBox height.</summary>
     public const int Height = 220;
     /// <summary>Left plot margin.</summary>
-    public const double Left = 44;
+    public const double Left = 48;
     /// <summary>Right plot margin.</summary>
-    public const double Right = 16;
+    public const double Right = 20;
     /// <summary>Top plot margin.</summary>
-    public const double Top = 16;
+    public const double Top = 20;
     /// <summary>Bottom plot margin.</summary>
-    public const double Bottom = 28;
+    public const double Bottom = 32;
     /// <summary>Inner plot width.</summary>
     public const double PlotWidth = Width - Left - Right;
     /// <summary>Inner plot height.</summary>

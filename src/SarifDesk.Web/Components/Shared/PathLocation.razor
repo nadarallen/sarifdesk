@@ -1,0 +1,36 @@
+@if (string.IsNullOrEmpty(Uri))
+{
+    <span class="muted">—</span>
+}
+else
+{
+    var segments = Uri.Split('/');
+    <code class="path-code">
+        @for (var i = 0; i < segments.Length - 1; i++)
+        {
+            @segments[i]<text>/</text><wbr />
+        }
+        <span class="path-tail">@segments[^1]@FormatTail()</span>
+    </code>
+}
+
+@code {
+    /// <summary>Untrusted artifact URI from SARIF data.</summary>
+    [Parameter]
+    public string? Uri { get; set; }
+
+    /// <summary>Optional 1-based start line.</summary>
+    [Parameter]
+    public int? Line { get; set; }
+
+    /// <summary>Optional 1-based start column.</summary>
+    [Parameter]
+    public int? Column { get; set; }
+
+    private string FormatTail() => (Line, Column) switch
+    {
+        ({ } l, { } c) => $":{l}:{c}",
+        ({ } l, null) => $":{l}",
+        _ => string.Empty,
+    };
+}

@@ -8,10 +8,19 @@
 {
     <PageTitle>Diff — @_project.Name — sarifdesk</PageTitle>
 
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+            <li><a href="/">Projects</a></li>
+            <li><a href="/projects/@_project.Slug">@_project.Name</a></li>
+            <li aria-current="page">Diff runs</li>
+        </ol>
+    </nav>
+
     <div class="page-header">
-        <div>
-            <h1>Run diff — @_project.Name</h1>
-            <p class="muted"><a href="/projects/@_project.Slug">Back to @_project.Slug</a></p>
+        <div class="page-header-main">
+            <div class="page-title-row">
+                <h1>Run diff — @_project.Name</h1>
+            </div>
         </div>
     </div>
 
@@ -86,23 +95,23 @@
             else
             {
                 <div class="table-scroll" role="region" aria-label="Introduced findings table" tabindex="0">
-                    <table class="findings-table">
-                    <thead>
-                        <tr>
-                            <th>Level</th>
-                            <th>Rule</th>
-                            <th>Title</th>
-                            <th>Location</th>
+                    <table class="data-table findings-table" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader">Level</th>
+                            <th role="columnheader">Rule</th>
+                            <th role="columnheader">Title</th>
+                            <th role="columnheader">Location</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         @foreach (var item in _diff.Introduced.Items)
                         {
-                            <tr>
-                                <td><StatusBadge Level="item.Level" /></td>
-                                <td class="wrap-cell"><code>@item.RuleId</code></td>
-                                <td class="wrap-cell"><a href="/findings/@item.Id">@item.Title</a></td>
-                                <td class="wrap-cell">@(string.IsNullOrEmpty(item.LocationUri) ? "—" : item.LocationUri)</td>
+                            <tr role="row">
+                                <td role="cell" data-label="Level"><StatusBadge Level="item.Level" /></td>
+                                <td role="cell" data-label="Rule" class="wrap-cell"><code>@item.RuleId</code></td>
+                                <td role="cell" data-label="Title" class="wrap-cell cell-title"><a href="/findings/@item.Id">@item.Title</a></td>
+                                <td role="cell" data-label="Location" class="wrap-cell"><PathLocation Uri="@item.LocationUri" /></td>
                             </tr>
                         }
                     </tbody>
@@ -120,23 +129,23 @@
             else
             {
                 <div class="table-scroll" role="region" aria-label="Fixed findings table" tabindex="0">
-                    <table class="findings-table">
-                    <thead>
-                        <tr>
-                            <th>Level</th>
-                            <th>Rule</th>
-                            <th>Title</th>
-                            <th>Location</th>
+                    <table class="data-table findings-table" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader">Level</th>
+                            <th role="columnheader">Rule</th>
+                            <th role="columnheader">Title</th>
+                            <th role="columnheader">Location</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         @foreach (var item in _diff.Fixed.Items)
                         {
-                            <tr>
-                                <td><StatusBadge Level="item.Level" /></td>
-                                <td class="wrap-cell"><code>@item.RuleId</code></td>
-                                <td class="wrap-cell"><a href="/findings/@item.Id">@item.Title</a></td>
-                                <td class="wrap-cell">@(string.IsNullOrEmpty(item.LocationUri) ? "—" : item.LocationUri)</td>
+                            <tr role="row">
+                                <td role="cell" data-label="Level"><StatusBadge Level="item.Level" /></td>
+                                <td role="cell" data-label="Rule" class="wrap-cell"><code>@item.RuleId</code></td>
+                                <td role="cell" data-label="Title" class="wrap-cell cell-title"><a href="/findings/@item.Id">@item.Title</a></td>
+                                <td role="cell" data-label="Location" class="wrap-cell"><PathLocation Uri="@item.LocationUri" /></td>
                             </tr>
                         }
                     </tbody>

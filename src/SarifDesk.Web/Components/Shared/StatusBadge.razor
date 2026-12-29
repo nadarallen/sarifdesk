@@ -6,7 +6,28 @@
 }
 else if (Level is { } level)
 {
-    <span class="badge badge-level-@level.ToString().ToLowerInvariant()">@level.ToString().ToLowerInvariant()</span>
+    var lower = level.ToString().ToLowerInvariant();
+    <span class="badge badge-level-@lower">
+        @switch (level)
+        {
+            case SarifDesk.Core.Findings.Level.Error:
+                <svg class="badge-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <circle cx="6" cy="6" r="5" fill="currentColor" />
+                </svg>
+                break;
+            case SarifDesk.Core.Findings.Level.Warning:
+                <svg class="badge-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <polygon points="6,1 11,11 1,11" fill="currentColor" />
+                </svg>
+                break;
+            default:
+                <svg class="badge-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <rect x="2" y="2" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" />
+                </svg>
+                break;
+        }
+        <span>@lower</span>
+    </span>
 }
 
 @code {

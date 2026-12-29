@@ -24,6 +24,12 @@
         var yTop = TrendChartGeometry.Fmt(TrendChartGeometry.Top);
         var tickLabelX = TrendChartGeometry.Fmt(TrendChartGeometry.Left - 6);
 
+        <ul class="trend-legend">
+            <li><span class="trend-swatch trend-swatch-open" aria-hidden="true"></span>Open (total)</li>
+            <li><span class="trend-swatch trend-swatch-new" aria-hidden="true"></span>New (dashed)</li>
+            <li><span class="trend-swatch trend-swatch-fixed" aria-hidden="true"></span>Fixed (dotted)</li>
+        </ul>
+
         <svg role="img"
              viewBox="@g.ViewBox"
              aria-labelledby="trend-title trend-desc"
@@ -53,12 +59,6 @@
                 <polyline points="@g.FixedPoints" fill="none" class="trend-line-fixed" stroke-dasharray="2 4" />
             }
         </svg>
-
-        <ul class="trend-legend">
-            <li><span class="trend-swatch trend-swatch-open" aria-hidden="true"></span>Open (total)</li>
-            <li><span class="trend-swatch trend-swatch-new" aria-hidden="true"></span>New (dashed)</li>
-            <li><span class="trend-swatch trend-swatch-fixed" aria-hidden="true"></span>Fixed (dotted)</li>
-        </ul>
 
         <details class="trend-table-details">
             <summary>Trend data table</summary>

@@ -4,8 +4,11 @@
     </Found>
     <NotFound>
         <LayoutView Layout="typeof(MainLayout)">
-            <h1>Not found</h1>
-            <p>The requested page does not exist.</p>
+            <div class="empty-state">
+                <h1>Page not found</h1>
+                <p>The requested page does not exist.</p>
+                <p><a class="btn btn-secondary" href="/">Back to projects</a></p>
+            </div>
         </LayoutView>
     </NotFound>
 </Router>

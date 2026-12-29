@@ -175,6 +175,63 @@ public sealed partial class ProjectPagesTests(PostgresFixture postgres) : IClass
         Assert.Contains("Project not found", html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Projects_Empty_ShowsCurlExample()
+    {
+        await using var factory = new SarifDeskFactory(postgres.ConnectionString);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SarifDeskDbContext>();
+            db.Projects.RemoveRange(db.Projects);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        using var client = await CreateLoggedInClientAsync(factory);
+
+        var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("No projects yet", html, StringComparison.Ordinal);
+        Assert.Contains("curl -X POST", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Project_RendersBreadcrumbAndCountLinks()
+    {
+        await using var factory = new SarifDeskFactory(postgres.ConnectionString);
+        await SeedFindingAsync(factory, "proj-bc", "Breadcrumb Project", FindingStatus.New);
+        using var client = await CreateLoggedInClientAsync(factory);
+
+        var response = await client.GetAsync("/projects/proj-bc", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("aria-label=\"Breadcrumb\"", html, StringComparison.Ordinal);
+        Assert.Contains("/projects/proj-bc?status=New", html, StringComparison.Ordinal);
+        Assert.Contains("/projects/proj-bc?status=Open", html, StringComparison.Ordinal);
+        Assert.Contains("/projects/proj-bc?status=Regressed", html, StringComparison.Ordinal);
+        Assert.Contains("/projects/proj-bc?status=Fixed", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Project_NoFilterMatch_ShowsActiveFiltersAndClearLink()
+    {
+        await using var factory = new SarifDeskFactory(postgres.ConnectionString);
+        await SeedFindingAsync(factory, "proj-nomatch", "NoMatch Project", FindingStatus.New);
+        using var client = await CreateLoggedInClientAsync(factory);
+
+        var response = await client.GetAsync("/projects/proj-nomatch?status=Fixed&q=missing", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("No findings match the active filters", html, StringComparison.Ordinal);
+        Assert.Contains("status=Fixed", html, StringComparison.Ordinal);
+        Assert.Contains("Clear filters", html, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
     private static partial Regex AntiforgeryTokenRegex();
 }

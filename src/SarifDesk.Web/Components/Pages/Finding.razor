@@ -7,23 +7,32 @@
 {
     <PageTitle>@_finding.Title — sarifdesk</PageTitle>
 
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+            <li><a href="/">Projects</a></li>
+            <li aria-current="page">@_finding.Title</li>
+        </ol>
+    </nav>
+
     <div class="page-header">
-        <div>
-            <h1>@_finding.Title</h1>
-            <p class="muted">
+        <div class="page-header-main">
+            <div class="page-title-row">
+                <h1>@_finding.Title</h1>
+                <div class="page-badges">
+                    <StatusBadge Level="_finding.Level" />
+                    <StatusBadge Status="_finding.Status" />
+                </div>
+            </div>
+            <p class="muted page-meta">
                 <code>@_finding.RuleId</code> · @_finding.ToolName
             </p>
-        </div>
-        <div class="status-counts">
-            <StatusBadge Level="_finding.Level" />
-            <StatusBadge Status="_finding.Status" />
         </div>
     </div>
 
     <dl class="detail-grid">
         <div>
             <dt>Location</dt>
-            <dd>@FormatLocation(_finding.LocationUri, _finding.StartLine, null)</dd>
+            <dd><PathLocation Uri="@_finding.LocationUri" Line="_finding.StartLine" /></dd>
         </div>
         <div>
             <dt>Security severity</dt>
@@ -81,23 +90,43 @@
         else
         {
             <div class="table-scroll" role="region" aria-label="Occurrences table" tabindex="0">
-                <table class="findings-table">
-                <thead>
-                    <tr>
-                        <th>Run time</th>
-                        <th>Level</th>
-                        <th>Location</th>
-                        <th>Message</th>
+                <table class="data-table findings-table" role="table">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th role="columnheader">Run time</th>
+                        <th role="columnheader">Level</th>
+                        <th role="columnheader">Location</th>
+                        <th role="columnheader">Message</th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach (var occ in _finding.Occurrences)
+                <tbody role="rowgroup">
+                    @{
+                        string? prevRunTime = null;
+                    }
+                    @for (var i = 0; i < _finding.Occurrences.Count; i++)
                     {
-                        <tr>
-                            <td><time datetime="@occ.RunCreatedAt.ToString("O")">@occ.RunCreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</time></td>
-                            <td><StatusBadge Level="occ.Level" /></td>
-                            <td class="wrap-cell">@FormatLocation(occ.LocationUri, occ.StartLine, occ.StartColumn)</td>
-                            <td class="wrap-cell"><span class="finding-message">@occ.Message</span></td>
+                        var occ = _finding.Occurrences[i];
+                        var runTime = occ.RunCreatedAt.ToString("yyyy-MM-dd HH:mm");
+                        var showTime = !string.Equals(runTime, prevRunTime, StringComparison.Ordinal);
+                        prevRunTime = runTime;
+                        <tr role="row">
+                            <td role="cell" data-label="Run time">
+                                @if (showTime)
+                                {
+                                    <time datetime="@occ.RunCreatedAt.ToString("O")">@runTime UTC</time>
+                                }
+                                else
+                                {
+                                    <span class="muted">Same run</span>
+                                }
+                                @if (i == 0)
+                                {
+                                    <span class="badge badge-status-new">latest</span>
+                                }
+                            </td>
+                            <td role="cell" data-label="Level"><StatusBadge Level="occ.Level" /></td>
+                            <td role="cell" data-label="Location" class="wrap-cell"><PathLocation Uri="@occ.LocationUri" Line="occ.StartLine" Column="occ.StartColumn" /></td>
+                            <td role="cell" data-label="Message" class="wrap-cell"><span class="finding-message">@occ.Message</span></td>
                         </tr>
                     }
                 </tbody>

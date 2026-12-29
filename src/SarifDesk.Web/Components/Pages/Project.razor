@@ -10,10 +10,19 @@
 {
     <PageTitle>@_project.Name — sarifdesk</PageTitle>
 
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+            <li><a href="/">Projects</a></li>
+            <li aria-current="page">@_project.Name</li>
+        </ol>
+    </nav>
+
     <div class="page-header">
-        <div>
-            <h1>@_project.Name</h1>
-            <p class="muted">
+        <div class="page-header-main">
+            <div class="page-title-row">
+                <h1>@_project.Name</h1>
+            </div>
+            <p class="muted page-meta">
                 <code>@_project.Slug</code>
                 @if (_project.LastRunAt is { } lastRun)
                 {
@@ -21,16 +30,33 @@
                 }
             </p>
         </div>
-        <div class="status-counts">
-            <span><StatusBadge Status="FindingStatus.New" /> @_project.NewCount</span>
-            <span><StatusBadge Status="FindingStatus.Open" /> @_project.OpenCount</span>
-            <span><StatusBadge Status="FindingStatus.Regressed" /> @_project.RegressedCount</span>
-            <span><StatusBadge Status="FindingStatus.Fixed" /> @_project.FixedCount</span>
+        <div class="page-actions">
             <a class="btn btn-secondary" href="/projects/@_project.Slug/diff">Diff runs</a>
         </div>
     </div>
 
-    <form method="get" action="/projects/@_project.Slug" class="filter-form">
+    <div class="count-tiles" aria-label="Finding counts by status">
+        <a class="count-tile count-tile-new" href="/projects/@_project.Slug?status=New">
+            <span class="count-value">@_project.NewCount</span>
+            <span class="count-label">New</span>
+        </a>
+        <a class="count-tile count-tile-open" href="/projects/@_project.Slug?status=Open">
+            <span class="count-value">@_project.OpenCount</span>
+            <span class="count-label">Open</span>
+        </a>
+        <a class="count-tile count-tile-regressed" href="/projects/@_project.Slug?status=Regressed">
+            <span class="count-value">@_project.RegressedCount</span>
+            <span class="count-label">Regressed</span>
+        </a>
+        <a class="count-tile count-tile-fixed" href="/projects/@_project.Slug?status=Fixed">
+            <span class="count-value">@_project.FixedCount</span>
+            <span class="count-label">Fixed</span>
+        </a>
+    </div>
+
+    <details class="filter-details" open="@HasActiveFilters">
+        <summary>Filters@(HasActiveFilters ? " (active)" : string.Empty)</summary>
+        <form method="get" action="/projects/@_project.Slug" class="filter-form">
         <div class="filter-field">
             <label for="filter-status">Status</label>
             <select id="filter-status" name="status">
@@ -86,14 +112,15 @@
             <a href="/projects/@_project.Slug" class="btn btn-secondary">Clear</a>
         </div>
     </form>
+    </details>
 
     @if (_findings.Total == 0)
     {
         <div class="empty-state">
             @if (HasActiveFilters)
             {
-                <p>No findings match the current filters.</p>
-                <p><a href="/projects/@_project.Slug">Clear filters</a></p>
+                <p>No findings match the active filters: @FormatActiveFilters().</p>
+                <p><a class="btn btn-secondary" href="/projects/@_project.Slug">Clear filters</a></p>
             }
             else
             {
@@ -106,43 +133,36 @@
     {
         <div class="empty-state">
             <p>No findings on page @_findings.Number.</p>
-            <p><a href="@FirstPageUrl()">Back to first page</a></p>
+            <p><a class="btn btn-secondary" href="@FirstPageUrl()">Back to first page</a></p>
         </div>
     }
     else
     {
         <div class="table-scroll" role="region" aria-label="Findings table" tabindex="0">
-            <table class="findings-table">
-            <thead>
-                <tr>
-                    <th>Level</th>
-                    <th>Severity</th>
-                    <th>Status</th>
-                    <th>Triage</th>
-                    <th>Rule</th>
-                    <th>Title</th>
-                    <th>Location</th>
+            <table class="data-table findings-table" role="table">
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th role="columnheader">Level</th>
+                    <th role="columnheader" class="num-col">Severity</th>
+                    <th role="columnheader">Status</th>
+                    <th role="columnheader">Triage</th>
+                    <th role="columnheader">Rule</th>
+                    <th role="columnheader">Title</th>
+                    <th role="columnheader">Location</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
                 @foreach (var item in _findings.Items)
                 {
-                    <tr>
-                        <td><StatusBadge Level="item.Level" /></td>
-                        <td>@(item.SecuritySeverity is { } sev ? sev.ToString("0.0") : "—")</td>
-                        <td><StatusBadge Status="item.Status" /></td>
-                        <td>@item.Triage</td>
-                        <td class="wrap-cell"><code>@item.RuleId</code></td>
-                        <td class="wrap-cell"><a href="/findings/@item.Id">@item.Title</a></td>
-                        <td class="wrap-cell">
-                            @if (!string.IsNullOrEmpty(item.LocationUri))
-                            {
-                                <span>@item.LocationUri@(item.StartLine is { } line ? $":{line}" : string.Empty)</span>
-                            }
-                            else
-                            {
-                                <span class="muted">—</span>
-                            }
+                    <tr role="row">
+                        <td role="cell" data-label="Level"><StatusBadge Level="item.Level" /></td>
+                        <td role="cell" data-label="Severity" class="num-col">@(item.SecuritySeverity is { } sev ? sev.ToString("0.0") : "—")</td>
+                        <td role="cell" data-label="Status"><StatusBadge Status="item.Status" /></td>
+                        <td role="cell" data-label="Triage">@item.Triage</td>
+                        <td role="cell" data-label="Rule" class="wrap-cell"><code>@item.RuleId</code></td>
+                        <td role="cell" data-label="Title" class="wrap-cell cell-title"><a href="/findings/@item.Id">@item.Title</a></td>
+                        <td role="cell" data-label="Location" class="wrap-cell">
+                            <PathLocation Uri="@item.LocationUri" Line="item.StartLine" />
                         </td>
                     </tr>
                 }
@@ -228,6 +248,17 @@
         {
             _trendPoints = await ProjectQueries.GetTrendAsync(_project.Id, _chartTool, 30, ct);
         }
+    }
+
+    private string FormatActiveFilters()
+    {
+        var parts = new List<string>();
+        if (_selectedStatuses.Count > 0) parts.Add($"status={string.Join(",", _selectedStatuses)}");
+        if (_selectedTriage.Count > 0) parts.Add($"triage={string.Join(",", _selectedTriage)}");
+        if (_selectedLevels.Count > 0) parts.Add($"level={string.Join(",", _selectedLevels.Select(l => l.ToString().ToLowerInvariant()))}");
+        if (_selectedTool is not null) parts.Add($"tool={_selectedTool}");
+        if (!string.IsNullOrEmpty(_searchText)) parts.Add($"q={_searchText}");
+        return string.Join(", ", parts);
     }
 
     private string FirstPageUrl() =>

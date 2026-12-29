@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using SarifDesk.Core.Keys;
 using SarifDesk.Web.Tests.Infrastructure;
 using Xunit;
@@ -119,8 +120,32 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Contains("etc/passwd", html, StringComparison.Ordinal);
+        Assert.Contains("etc/passwd", Regex.Replace(html, "<[^>]+>", string.Empty), StringComparison.Ordinal);
         Assert.DoesNotMatch("href=\"[^\"]*etc/passwd", html);
+    }
+
+    [Fact]
+    public async Task PathLocation_HostileUri_RendersEncodedWithWbr()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        await using var provider = services.BuildServiceProvider();
+        await using var renderer = new Microsoft.AspNetCore.Components.Web.HtmlRenderer(provider, Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var parameters = Microsoft.AspNetCore.Components.ParameterView.FromDictionary(new Dictionary<string, object?>
+            {
+                [nameof(SarifDesk.Web.Components.Shared.PathLocation.Uri)] = "src/<script>alert(1)</script>/File.cs",
+                [nameof(SarifDesk.Web.Components.Shared.PathLocation.Line)] = 42,
+            });
+            var output = await renderer.RenderComponentAsync<SarifDesk.Web.Components.Shared.PathLocation>(parameters);
+            return output.ToHtmlString();
+        });
+
+        Assert.Contains("<wbr", html, StringComparison.Ordinal);
+        Assert.Contains("&lt;script&gt;alert(1)&lt;/<wbr>script&gt;", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script>", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("File.cs:42", html, StringComparison.Ordinal);
     }
 
     [Fact]

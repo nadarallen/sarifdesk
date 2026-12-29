@@ -67,6 +67,6 @@ public static class StatusCodePageHandler
         }
 
         await http.Response.WriteAsync(
-            $"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\" /><title>{code} {title}</title><link rel=\"stylesheet\" href=\"/app.css\" /></head><body><main class=\"container\"><h1>{code} {title}</h1>{messageHtml}<p><a href=\"/\">Back to dashboard</a></p></main></body></html>");
+            $"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" /><title>{code} {title} — sarifdesk</title><link rel=\"stylesheet\" href=\"/app.css\" /></head><body><header class=\"site-header\"><div class=\"header-inner\"><a class=\"site-title\" href=\"/\">sarifdesk</a></div></header><main id=\"main\" class=\"container\"><div class=\"empty-state\"><h1>{code} {title}</h1>{messageHtml}<p><a class=\"btn btn-secondary\" href=\"/\">Back to projects</a></p></div></main></body></html>");
     }
 }
