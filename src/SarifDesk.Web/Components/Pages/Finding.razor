@@ -104,7 +104,8 @@
                     {
                         var occ = _finding.Occurrences[i];
                         var runTime = occ.RunCreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
-                        var shortRunId = occ.RunId.ToString("N")[..8];
+                        // Run ids start with a timestamp, so only the end tells close runs apart.
+                        var shortRunId = occ.RunId.ToString("N")[^8..];
                         <tr role="row">
                             <td role="cell" data-label="Run time">
                                 <span class="run-time-cell">

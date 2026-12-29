@@ -33,7 +33,7 @@
             <svg class="trend-y-labels" aria-hidden="true">
                 @foreach (var tick in g.YTicks)
                 {
-                    <svg:text x="100%" y="@tick.YPercentText" dominant-baseline="middle" text-anchor="end">@tick.Value</svg:text>
+                    <g><text x="100%" y="@tick.YPercentText" dominant-baseline="middle" text-anchor="end">@tick.Value</text></g>
                 }
             </svg>
             <div class="trend-plot-area">

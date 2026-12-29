@@ -319,6 +319,11 @@ public sealed partial class FindingAndDiffPagesTests(PostgresFixture postgres) :
         var timeMatches = Regex.Matches(html, @"<time datetime=""[^""]+"">(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC)</time>");
         var occTimes = timeMatches.Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal).ToList();
         Assert.True(occTimes.Count >= 2, "Expected two different occurrence times.");
+
+        var runIds = Regex.Matches(html, @"<code class=""muted"">([0-9a-f]{8})</code>")
+            .Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(2, runIds.Count);
+        Assert.NotEqual(runIds[0], runIds[1]);
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
